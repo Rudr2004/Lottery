@@ -1,0 +1,26 @@
+# Local PostgreSQL for development and integration tests.
+# Creates two databases: `lottery` (dev) and `lottery_test` (integration tests).
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lottery
+      POSTGRES_PASSWORD: lottery
+      POSTGRES_DB: lottery
+      TZ: UTC
+      PGTZ: UTC
+    # All timestamps are stored in UTC; now() is the authoritative sale clock.
+    command: ["postgres", "-c", "timezone=UTC"]
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lottery -d lottery && psql -U lottery -d lottery_test -c 'select 1' >/dev/null"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pgdata:

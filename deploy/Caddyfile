@@ -1,0 +1,30 @@
+# Serves the built web app and proxies /api to the API, with automatic HTTPS for {$DOMAIN}
+# (Let's Encrypt; ports 80 and 443 must be open and DNS must point at this server).
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		# Caddy sets X-Forwarded-For; the API trusts it (TRUST_PROXY=1) because only Caddy reaches it.
+		reverse_proxy {$API_UPSTREAM:api:3000}
+	}
+
+	handle {
+		root * {$WEB_ROOT:/srv}
+		# Hashed build assets never change; index.html must always be fresh.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# Everything else (/, index.html, favicon) is revalidated. Matched on the request path, which
+		# `header` sees before try_files rewrites it, so "not /assets" rather than "/index.html".
+		@other not path /assets/*
+		header @other Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		X-Frame-Options DENY
+		-Server
+	}
+}

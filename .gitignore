@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+.DS_Store
+
+# CI failure logs (scripts/ci.mjs)
+.ci/
+
+# Database dumps (deploy/demo.sh backup)
+backups/

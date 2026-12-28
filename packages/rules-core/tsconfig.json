@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Deliberately no DOM and no Node types: console, fetch, process, timers do not exist here.
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src"]
+}

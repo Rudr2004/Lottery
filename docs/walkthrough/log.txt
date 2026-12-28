@@ -1,0 +1,57 @@
+[admin] HTTP 401 GET /api/me
+[admin] HTTP 401 GET /api/me
+step 01-login.png  #/login
+[admin] HTTP 401 POST /api/auth/login
+step 02-login-wrong-password.png  #/login
+step 03-admin-draws-first-login.png  #/admin/draws
+step 04-admin-lotteries-added.png  #/admin/lotteries
+step 05-admin-branches.png  #/admin/branches
+step 06-admin-sellers.png  #/admin/sellers
+step 07-admin-draw-new-empty.png  #/admin/draws/new
+step 08-admin-draw-new-invalid.png  #/admin/draws/new
+step 09-admin-draw-draft.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa
+step 10-admin-draw-opened.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa
+step 11-admin-limits-empty.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa/limits
+step 12-admin-limits-saved.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa/limits
+[vendedor.a] HTTP 401 GET /api/me
+[vendedor.a] HTTP 401 GET /api/me
+step 13-seller-sell-landing.png  #/sell
+step 14-seller-sell-draw-selected.png  #/sell
+step 15-seller-sell-typing.png  #/sell
+step 16-seller-sell-three-lines.png  #/sell
+step 17-seller-after-sale-banner.png  #/tickets/VF3A7EFNX4
+step 18-seller-next-ticket.png  #/sell
+[vendedor.a] HTTP 409 POST /api/tickets
+step 19-seller-sell-limit-refused.png  #/sell
+step 20-seller-sell-line-removed.png  #/sell
+step 21-seller-my-sales.png  #/my-sales
+[vendedor.b] HTTP 401 GET /api/me
+[vendedor.b] HTTP 401 GET /api/me
+step 22-tablet-seller-sell-one-line.png  #/sell
+step 23-tablet-seller-after-sale.png  #/tickets/PAPV82YP59
+[admin] HTTP 401 GET /api/me
+[admin] HTTP 401 GET /api/me
+step 24-admin-draws-with-sales.png  #/admin/draws
+step 25-admin-draw-open-with-sales.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa
+step 26-admin-limits-with-sales.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa/limits
+step 27-admin-close-confirm.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa
+step 28-admin-draw-closed.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa
+step 29-admin-results-empty.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa/results
+step 30-admin-results-preview.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa/results
+step 31-admin-results-saved.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa/results
+step 32-admin-winners.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa/winners
+step 33-admin-draw-report.png  #/admin/draws/7ea1d682-1563-41f3-8544-5b8bbab2ecfa/report
+step 34-admin-reports-index.png  #/admin/report
+step 35-admin-ticket-lookup.png  #/tickets/VF3A7EFNX4
+[vendedor.b] HTTP 401 GET /api/me
+[vendedor.b] HTTP 401 GET /api/me
+step 36-seller-pay-empty.png  #/pay
+step 37-seller-pay-winner.png  #/pay
+step 38-seller-pay-done.png  #/pay
+step 39-seller-pay-already-paid.png  #/pay
+step 40-seller-pay-no-prize.png  #/pay
+[vendedor.b] HTTP 404 GET /api/tickets/ZZZZ-ZZZZ
+step 41-seller-pay-not-found.png  #/pay
+step 42-seller-sell-english.png  #/sell
+step 43-seller-my-sales-english.png  #/my-sales
+step 44-logged-out.png  #/login

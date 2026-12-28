@@ -1,0 +1,48 @@
+{
+  "name": "lottery-poc",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "i18n:check": "tsx apps/web/scripts/check-i18n.ts",
+    "verify": "node scripts/ci.mjs",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "print:samples": "node scripts/print-samples.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "walkthrough": "node scripts/walkthrough.mjs",
+    "demo:reset": "node scripts/demo.mjs",
+    "demo:data": "node scripts/demo-data.mjs",
+    "dev:api": "pnpm --filter @lottery/api dev",
+    "dev:web": "pnpm --filter @lottery/web dev",
+    "db:local:start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pg-local.ps1 start",
+    "db:local:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pg-local.ps1 stop",
+    "db:local:status": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pg-local.ps1 status",
+    "db:docker:up": "docker compose up -d --wait",
+    "db:docker:down": "docker compose down",
+    "db:docker:wipe": "docker compose down -v",
+    "db:migrate": "pnpm --filter @lottery/api db:migrate",
+    "db:seed": "pnpm --filter @lottery/api db:seed",
+    "db:reset": "pnpm --filter @lottery/api db:reset",
+    "db:check": "pnpm --filter @lottery/api db:check"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@zxing/library": "^0.23.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

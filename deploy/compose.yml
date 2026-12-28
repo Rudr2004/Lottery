@@ -1,0 +1,63 @@
+# Demo server: PostgreSQL 16 + API + Caddy (HTTPS). See docs/DEPLOY.md.
+#   docker compose -f deploy/compose.yml up -d --build
+# Settings come from deploy/.env (never committed; template: deploy/env.example).
+name: lottery
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lottery
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: lottery
+      TZ: UTC
+      PGTZ: UTC
+    command: ["postgres", "-c", "timezone=UTC"]
+    # No "ports": PostgreSQL is reachable only from the api container, never from outside the server.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lottery -d lottery"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: ..
+      target: api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://lottery:${POSTGRES_PASSWORD}@db:5432/lottery
+      COOKIE_SECURE: "1"
+      TRUST_PROXY: "1" # only Caddy can reach the API (no published port)
+      BUSINESS_NAME: ${BUSINESS_NAME:-Banca Demo}
+      MIGRATE_ON_START: "1"
+      DEMO_DATABASE: "1" # this server holds sample data; allows `pnpm demo:reset`
+    # No "ports": reached through Caddy only.
+
+  web:
+    build:
+      context: ..
+      target: web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

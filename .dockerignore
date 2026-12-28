@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+.git
+.ci
+backups
+deploy/.env
+**/.env
+**/.env.*
+!**/.env.example
+docs/print-samples
+**/test-results
+**/playwright-report
