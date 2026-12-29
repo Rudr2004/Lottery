@@ -117,7 +117,8 @@
     "potentialSingle": "1st: {{first}} · 2nd: {{second}} · 3rd: {{third}}",
     "potentialPair": "1st+2nd: {{firstSecond}} · 1st+3rd: {{firstThird}} · 2nd+3rd: {{secondThird}}",
     "potentialTriple": "All three: {{all}}",
-    "potentialTriple2of3": "All three: {{all}} · Two of three: {{twoOfThree}}"
+    "potentialTriple2of3": "All three: {{all}} · Two of three: {{twoOfThree}}",
+    "printEstimate": "×{{multiplier}} · Estimated earning: {{amount}}"
   },
   "sell": {
     "prizesTitle": "Prizes if it wins",
@@ -274,12 +275,14 @@
     "lockedPaid_one": "Cannot be corrected: {{count}} ticket has already been paid ({{total}}).",
     "lockedPaid_other": "Cannot be corrected: {{count}} tickets have already been paid ({{total}}).",
     "topNumbers": "Most bet numbers",
-    "topNumbersHint": "A play counts toward every number in it, so these totals do not add up to sales.",
+    "topNumbersHint": "How much was bet on each number. A play with several numbers counts for each of them.",
     "noBets": "No bets on this draw yet.",
     "number": "Number",
-    "plays": "Plays",
+    "playsCount_one": "{{count}} play",
+    "playsCount_other": "{{count}} plays",
     "totalBet": "Total bet",
-    "ifFirst": "Single pays if 1st",
+    "betBy": "Bet on",
+    "ifFirst": "Pays if it comes out 1st",
     "inResults": "In the results",
     "showAll": "Show all ({{count}})",
     "showTop": "Show top {{count}}"

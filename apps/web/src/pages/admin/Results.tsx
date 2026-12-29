@@ -15,10 +15,17 @@ const POSITION_KEYS = ['results.position1', 'results.position2', 'results.positi
 /** Rows shown before "Show all": the numbers that matter most while entering results. */
 const TOP_ROWS = 10;
 
+const BET_KEYS = [
+  ['single', 'bet.SINGLE'],
+  ['pair', 'bet.PAIR'],
+  ['triple', 'bet.TRIPLE'],
+] as const;
+
 /**
- * D86: the numbers bet most in the draw, highest total first, with the stake by bet type and what
- * the quiniela plays pay if the number comes out 1st. Numbers in `results` (the results being
- * reviewed, or those entered) are marked. Read only.
+ * D86: the numbers bet most in the draw, highest total first: the total (with its play count), the
+ * bet types it was played in (only those with money on them), and what the quiniela plays pay if
+ * the number comes out 1st. Numbers in `results` (the results being reviewed, or those entered) are
+ * marked. Read only.
  */
 function TopNumbers({ rows, results }: { rows: readonly NumberExposure[]; results: readonly number[] | null }) {
   const { t } = useTranslation();
@@ -39,11 +46,8 @@ function TopNumbers({ rows, results }: { rows: readonly NumberExposure[]; result
                 <tr>
                   <th className="num">#</th>
                   <th>{t('results.number')}</th>
-                  <th className="num">{t('results.plays')}</th>
-                  <th className="money">{t('bet.SINGLE')}</th>
-                  <th className="money">{t('bet.PAIR')}</th>
-                  <th className="money">{t('bet.TRIPLE')}</th>
                   <th className="money">{t('results.totalBet')}</th>
+                  <th>{t('results.betBy')}</th>
                   <th className="money">{t('results.ifFirst')}</th>
                 </tr>
               </thead>
@@ -59,16 +63,6 @@ function TopNumbers({ rows, results }: { rows: readonly NumberExposure[]; result
                           {hit && <span className="label label-success">{t('results.inResults')}</span>}
                         </span>
                       </td>
-                      <td className="num">{row.lines}</td>
-                      <td className="money">
-                        <Money value={row.single} />
-                      </td>
-                      <td className="money">
-                        <Money value={row.pair} />
-                      </td>
-                      <td className="money">
-                        <Money value={row.triple} />
-                      </td>
                       <td className="money">
                         <span className="top-total">
                           <strong>
@@ -77,11 +71,19 @@ function TopNumbers({ rows, results }: { rows: readonly NumberExposure[]; result
                           <span className="top-bar" aria-hidden="true">
                             <span style={{ width: percentOf(BigInt(row.total), top) }} />
                           </span>
+                          <span className="top-plays">{t('results.playsCount', { count: row.lines })}</span>
                         </span>
                       </td>
-                      <td className="money">
-                        <Money value={row.singleIfFirst} />
+                      <td>
+                        <span className="top-types">
+                          {BET_KEYS.filter(([field]) => BigInt(row[field]) > 0n).map(([field, label]) => (
+                            <span key={field} className="top-type">
+                              {t(label)} <Money value={row[field]} />
+                            </span>
+                          ))}
+                        </span>
                       </td>
+                      <td className="money">{BigInt(row.singleIfFirst) > 0n ? <Money value={row.singleIfFirst} /> : <span className="muted">—</span>}</td>
                     </tr>
                   );
                 })}

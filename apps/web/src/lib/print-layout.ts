@@ -26,22 +26,21 @@ export interface PrintLine {
   readonly bet: string;
   readonly numbers: string;
   readonly stake: string;
-  /** "Premio posible: …" for this line. */
+  /** This line's multiplier and estimated earning, e.g. "×60 · Ganancia estimada: RD$1,080". */
   readonly potential: string;
 }
 
-function potentialText(t: TFunction, line: TicketLine): string {
+/**
+ * The line's headline prize, the same one the sell screen shows: quiniela's 1st position (its `max`
+ * adds positions only a repeated number can pay), palé's best pair, tripleta's all three; and the
+ * multiplier it comes from (prize ÷ stake: every prize is stake × a whole multiplier).
+ */
+function estimateText(t: TFunction, line: TicketLine): string {
   const p = line.potential;
-  switch (p.betType) {
-    case 'SINGLE':
-      return t('ticket.potentialSingle', { first: formatMoney(p.first), second: formatMoney(p.second), third: formatMoney(p.third) });
-    case 'PAIR':
-      return t('ticket.potentialPair', { firstSecond: formatMoney(p.firstSecond), firstThird: formatMoney(p.firstThird), secondThird: formatMoney(p.secondThird) });
-    case 'TRIPLE':
-      return p.twoOfThree === null
-        ? t('ticket.potentialTriple', { all: formatMoney(p.all) })
-        : t('ticket.potentialTriple2of3', { all: formatMoney(p.all), twoOfThree: formatMoney(p.twoOfThree) });
-  }
+  const top = BigInt(p.betType === 'SINGLE' ? p.first : p.max);
+  const stake = BigInt(line.stake);
+  const multiplier = stake > 0n ? top / stake : 0n;
+  return t('ticket.printEstimate', { multiplier: Number(multiplier).toLocaleString('en-US'), amount: formatMoney(top.toString()) });
 }
 
 /** `t` must be fixed to `data.ticket.language` (i18n.getFixedT). */
@@ -64,7 +63,7 @@ export function buildPrintLayout(data: PrintResponse, t: TFunction): PrintLayout
       bet: t(`bet.${line.betType}`),
       numbers: formatBetNumbers(line.numbers),
       stake: formatMoney(line.stake),
-      potential: `${t('ticket.potential')}: ${potentialText(t, line)}`,
+      potential: estimateText(t, line),
     })),
     total: [t('ticket.total'), formatMoney(ticket.totalStake)],
     codeLabel: t('ticket.code'),

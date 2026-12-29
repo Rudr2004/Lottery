@@ -47,8 +47,11 @@ describe('80 mm ticket layout data', () => {
       ['Palé', '12-34', 'RD$5'],
       ['Tripleta', '01-02-03', 'RD$3'],
     ]);
-    expect(l.lines[0]!.potential).toBe('Posible premio: 1ra: RD$1,080 · 2da: RD$144 · 3ra: RD$72');
-    expect(l.lines[2]!.potential).toBe('Posible premio: Los tres: RD$60,000 · Dos de tres: RD$300');
+    expect(l.lines.map((x) => x.potential)).toEqual([
+      '×60 · Ganancia estimada: RD$1,080',
+      '×1,000 · Ganancia estimada: RD$5,000',
+      '×20,000 · Ganancia estimada: RD$60,000',
+    ]);
     expect(l.total).toEqual(['Total', 'RD$26']);
     expect(l.code).toBe('3Q38F6V501');
   });
@@ -65,7 +68,7 @@ describe('80 mm ticket layout data', () => {
     expect(l.copy?.reprinted).toMatch(/^Reprinted: Dec 29, 2026.*1:30/);
     expect(l.facts.map(([label]) => label)).toEqual(['Branch', 'Seller', 'Lottery', 'Draw', 'Sold']);
     expect(l.lines.map((x) => x.bet)).toEqual(['Single', 'Pair', 'Triple']);
-    expect(l.lines[1]!.potential).toBe('Potential winnings: 1st+2nd: RD$5,000 · 1st+3rd: RD$5,000 · 2nd+3rd: RD$500');
+    expect(l.lines[1]!.potential).toBe('×1,000 · Estimated earning: RD$5,000');
     expect(l.total).toEqual(['Total', 'RD$26']);
   });
 

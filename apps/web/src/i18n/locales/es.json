@@ -117,7 +117,8 @@
     "potentialSingle": "1ra: {{first}} · 2da: {{second}} · 3ra: {{third}}",
     "potentialPair": "1ra+2da: {{firstSecond}} · 1ra+3ra: {{firstThird}} · 2da+3ra: {{secondThird}}",
     "potentialTriple": "Los tres: {{all}}",
-    "potentialTriple2of3": "Los tres: {{all}} · Dos de tres: {{twoOfThree}}"
+    "potentialTriple2of3": "Los tres: {{all}} · Dos de tres: {{twoOfThree}}",
+    "printEstimate": "×{{multiplier}} · Ganancia estimada: {{amount}}"
   },
   "sell": {
     "prizesTitle": "Premios si gana",
@@ -274,12 +275,14 @@
     "lockedPaid_one": "No se pueden corregir: ya se pagó {{count}} ticket ({{total}}).",
     "lockedPaid_other": "No se pueden corregir: ya se pagaron {{count}} tickets ({{total}}).",
     "topNumbers": "Números más jugados",
-    "topNumbersHint": "Una jugada cuenta para cada uno de sus números, así que estos totales no suman las ventas.",
+    "topNumbersHint": "Cuánto se jugó a cada número. Una jugada con varios números cuenta para cada uno.",
     "noBets": "Todavía no hay jugadas en este sorteo.",
     "number": "Número",
-    "plays": "Jugadas",
+    "playsCount_one": "{{count}} jugada",
+    "playsCount_other": "{{count}} jugadas",
     "totalBet": "Total jugado",
-    "ifFirst": "Quiniela paga si sale 1ra",
+    "betBy": "Jugado en",
+    "ifFirst": "Paga si sale 1ra",
     "inResults": "En los resultados",
     "showAll": "Ver todos ({{count}})",
     "showTop": "Ver los {{count}} primeros"
