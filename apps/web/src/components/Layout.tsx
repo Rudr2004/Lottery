@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { serverNow } from '../api/client';
 import { LanguageSwitch } from '../LanguageSwitch';
 import { formatTime } from '../lib/time';
+import { Monogram } from './common';
 import { Logo } from './Logo';
 import { Link, navigate, useRoute } from '../lib/router';
 import { useSession, useUser } from '../session';
@@ -122,29 +123,39 @@ export function Layout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="account">
-          <span className="who" data-testid="who">
-            <span className="who-name">{user.displayName}</span>
-            {user.displayName !== t(`role.${user.role}`) && (
-              <>
-                <span className="who-sep">{' · '}</span>
-                <span>{t(`role.${user.role}`)}</span>
-              </>
-            )}
-            {user.branch && (
-              <>
-                <span className="who-sep">{' · '}</span>
-                <span>{user.branch.name}</span>
-              </>
-            )}
-          </span>
+          <div className="who-row">
+            <Monogram name={user.displayName} />
+            <span className="who" data-testid="who">
+              <span className="who-name" title={user.displayName}>
+                {user.displayName}
+              </span>
+              {user.displayName !== t(`role.${user.role}`) && (
+                <>
+                  <span className="who-sep">{' · '}</span>
+                  <span className={`who-role who-role-${user.role.toLowerCase()}`}>{t(`role.${user.role}`)}</span>
+                </>
+              )}
+              {user.branch && (
+                <>
+                  <span className="who-sep">{' · '}</span>
+                  <span className="who-branch" title={user.branch.name}>
+                    {user.branch.name}
+                  </span>
+                </>
+              )}
+            </span>
+          </div>
           <div className="account-actions">
             <button
               type="button"
-              className="ghost"
+              className="ghost logout"
               onClick={() => {
                 void logout().then(() => navigate('/login'));
               }}
             >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+              </svg>
               {t('nav.logout')}
             </button>
           </div>

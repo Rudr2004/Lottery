@@ -21,17 +21,54 @@ const BET_KEYS = [
   ['triple', 'bet.TRIPLE'],
 ] as const;
 
+type BetFilter = 'all' | (typeof BET_KEYS)[number][0];
+type SortKey = 'total' | 'plays' | 'ifFirst' | 'number';
+
+/** Highest first for amounts and play counts, lowest first for the number; ties by total, then number. */
+function compareRows(sort: SortKey): (a: NumberExposure, b: NumberExposure) => number {
+  const desc = (x: bigint, y: bigint) => (y > x ? 1 : y < x ? -1 : 0);
+  const byTotal = (a: NumberExposure, b: NumberExposure) => desc(BigInt(a.total), BigInt(b.total)) || a.number - b.number;
+  switch (sort) {
+    case 'total':
+      return byTotal;
+    case 'plays':
+      return (a, b) => b.lines - a.lines || byTotal(a, b);
+    case 'ifFirst':
+      return (a, b) => desc(BigInt(a.singleIfFirst), BigInt(b.singleIfFirst)) || byTotal(a, b);
+    case 'number':
+      return (a, b) => a.number - b.number;
+  }
+}
+
 /**
  * D86: the numbers bet most in the draw, highest total first: the total (with its play count), the
  * bet types it was played in (only those with money on them), and what the quiniela plays pay if
  * the number comes out 1st. Numbers in `results` (the results being reviewed, or those entered) are
- * marked. Read only.
+ * marked. Search by number, filter by bet type (or the numbers in the results) and sort. Read only.
  */
 function TopNumbers({ rows, results }: { rows: readonly NumberExposure[]; results: readonly number[] | null }) {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
-  const shown = all ? rows : rows.slice(0, TOP_ROWS);
-  const top = rows[0] ? BigInt(rows[0].total) : 0n;
+  const [query, setQuery] = useState('');
+  const [betFilter, setBetFilter] = useState<BetFilter>('all');
+  const [sort, setSort] = useState<SortKey>('total');
+  const [onlyResults, setOnlyResults] = useState(false);
+  const digits = digitsFor(DEFAULT_SETTINGS.numberMax);
+  const search = query.replace(/\D/g, '');
+  const filtering = search !== '' || betFilter !== 'all' || (onlyResults && results !== null);
+  const filtered = rows
+    .filter((row) => search === '' || String(row.number).padStart(digits, '0').startsWith(search) || String(row.number) === search)
+    .filter((row) => betFilter === 'all' || BigInt(row[betFilter]) > 0n)
+    .filter((row) => !onlyResults || results === null || results.includes(row.number))
+    .sort(compareRows(sort));
+  const shown = all ? filtered : filtered.slice(0, TOP_ROWS);
+  const top = rows.reduce((max, row) => (BigInt(row.total) > max ? BigInt(row.total) : max), 0n);
+  const clear = () => {
+    setQuery('');
+    setBetFilter('all');
+    setSort('total');
+    setOnlyResults(false);
+  };
   return (
     <div className="card top-numbers" data-testid="top-numbers">
       <h2>{t('results.topNumbers')}</h2>
@@ -40,59 +77,115 @@ function TopNumbers({ rows, results }: { rows: readonly NumberExposure[]; result
         <p className="muted">{t('results.noBets')}</p>
       ) : (
         <>
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th className="num">#</th>
-                  <th>{t('results.number')}</th>
-                  <th className="money">{t('results.totalBet')}</th>
-                  <th>{t('results.betBy')}</th>
-                  <th className="money">{t('results.ifFirst')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((row, i) => {
-                  const hit = results?.includes(row.number) ?? false;
-                  return (
-                    <tr key={row.number} className={hit ? 'hit' : undefined}>
-                      <td className="num muted">{i + 1}</td>
-                      <td>
-                        <span className="top-number">
-                          <Balls numbers={[row.number]} />
-                          {hit && <span className="label label-success">{t('results.inResults')}</span>}
-                        </span>
-                      </td>
-                      <td className="money">
-                        <span className="top-total">
-                          <strong>
-                            <Money value={row.total} />
-                          </strong>
-                          <span className="top-bar" aria-hidden="true">
-                            <span style={{ width: percentOf(BigInt(row.total), top) }} />
-                          </span>
-                          <span className="top-plays">{t('results.playsCount', { count: row.lines })}</span>
-                        </span>
-                      </td>
-                      <td>
-                        <span className="top-types">
-                          {BET_KEYS.filter(([field]) => BigInt(row[field]) > 0n).map(([field, label]) => (
-                            <span key={field} className="top-type">
-                              {t(label)} <Money value={row[field]} />
-                            </span>
-                          ))}
-                        </span>
-                      </td>
-                      <td className="money">{BigInt(row.singleIfFirst) > 0n ? <Money value={row.singleIfFirst} /> : <span className="muted">—</span>}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="top-filters" role="search">
+            <label className="top-search">
+              {t('results.search')}
+              <input
+                type="search"
+                inputMode="numeric"
+                value={query}
+                maxLength={digits}
+                placeholder={t('results.searchPlaceholder')}
+                onChange={(e) => setQuery(e.target.value.replace(/\D/g, '').slice(0, digits))}
+                data-testid="top-search"
+              />
+            </label>
+            <label>
+              {t('results.betBy')}
+              <select value={betFilter} onChange={(e) => setBetFilter(e.target.value as BetFilter)} data-testid="top-bet-filter">
+                <option value="all">{t('results.allTypes')}</option>
+                {BET_KEYS.map(([field, label]) => (
+                  <option key={field} value={field}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('results.sortBy')}
+              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} data-testid="top-sort">
+                <option value="total">{t('results.sortTotal')}</option>
+                <option value="plays">{t('results.sortPlays')}</option>
+                <option value="ifFirst">{t('results.sortIfFirst')}</option>
+                <option value="number">{t('results.sortNumber')}</option>
+              </select>
+            </label>
+            {results !== null && (
+              <label className="check">
+                <input type="checkbox" checked={onlyResults} onChange={(e) => setOnlyResults(e.target.checked)} />
+                {t('results.onlyInResults')}
+              </label>
+            )}
+            <span className="top-filters-end">
+              <span className="muted" aria-live="polite">
+                {t('results.showingCount', { shown: filtered.length, total: rows.length })}
+              </span>
+              {(filtering || sort !== 'total') && (
+                <button type="button" className="ghost" onClick={clear}>
+                  {t('results.clearFilters')}
+                </button>
+              )}
+            </span>
           </div>
-          {rows.length > TOP_ROWS && (
+          {filtered.length === 0 ? (
+            <p className="muted top-empty">{t('results.noMatches')}</p>
+          ) : (
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th className="num">{t('results.srNo')}</th>
+                    <th>{t('results.number')}</th>
+                    <th className="money">{t('results.totalBet')}</th>
+                    <th className="center">{t('results.betBy')}</th>
+                    <th className="money">{t('results.ifFirst')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((row, i) => {
+                    const hit = results?.includes(row.number) ?? false;
+                    return (
+                      <tr key={row.number} className={hit ? 'hit' : undefined}>
+                        <td className="num muted">{i + 1}</td>
+                        <td>
+                          <span className="top-number">
+                            <Balls numbers={[row.number]} />
+                            {hit && <span className="label label-success">{t('results.inResults')}</span>}
+                          </span>
+                        </td>
+                        <td className="money">
+                          <span className="top-total">
+                            <span className="top-total-line">
+                              <span className="top-plays">{t('results.playsCount', { count: row.lines })}</span>
+                              <strong>
+                                <Money value={row.total} />
+                              </strong>
+                            </span>
+                            <span className="top-bar" aria-hidden="true">
+                              <span style={{ width: percentOf(BigInt(row.total), top) }} />
+                            </span>
+                          </span>
+                        </td>
+                        <td className="center">
+                          <span className="top-types">
+                            {BET_KEYS.filter(([field]) => BigInt(row[field]) > 0n).map(([field, label]) => (
+                              <span key={field} className="top-type">
+                                {t(label)} <Money value={row[field]} />
+                              </span>
+                            ))}
+                          </span>
+                        </td>
+                        <td className="money">{BigInt(row.singleIfFirst) > 0n ? <Money value={row.singleIfFirst} /> : <span className="muted">—</span>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {filtered.length > TOP_ROWS && (
             <button type="button" className="link" onClick={() => setAll((v) => !v)} aria-expanded={all}>
-              {all ? t('results.showTop', { count: TOP_ROWS }) : t('results.showAll', { count: rows.length })}
+              {all ? t('results.showTop', { count: TOP_ROWS }) : t('results.showAll', { count: filtered.length })}
             </button>
           )}
         </>
