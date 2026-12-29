@@ -223,11 +223,14 @@ label.check input { min-height: 0; box-shadow: none; accent-color: var(--brand);
 .password-field .reveal,
 .password-field .reveal:hover:not(:disabled),
 .password-field .reveal:active:not(:disabled) {
-  position: absolute; right: 6px; top: 50%; translate: 0 -50%; transform: none;
-  width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--muted);
+  /* Centered with top/bottom 0 + auto margins, so it never depends on `translate` (which a button
+     hover `transform` or the CSS minifier can drop). */
+  position: absolute; right: 6px; top: 0; bottom: 0; margin: auto 0; translate: none; transform: none;
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--muted);
 }
 .password-field .reveal:hover:not(:disabled), .password-field .reveal[aria-pressed='true'] { color: var(--brand); background: rgb(255 255 255 / 6%); }
-.password-field .reveal svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.password-field .reveal svg { display: block; flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* --- Shell: 248 px glass sidebar, content up to 1200 px --------------------------------------- */
 :root { --side: 248px; }
