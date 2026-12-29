@@ -713,6 +713,15 @@ th, td { text-align: left; } /* global, as before Phase 8: the print layout reli
 .prize-preview .potential { font-size: 12px; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums; }
 .prize-preview li.is-typed { border-color: rgb(245 196 81 / 55%); background: var(--brand-tint); box-shadow: 0 8px 22px -14px rgb(245 196 81 / 70%); }
 .prize-preview li.is-typed .prize-type, .prize-preview li.is-typed .prize-max { color: var(--brand); }
+.prize-preview .prize-max { font-size: var(--fs-20); }
+.prize-estimate {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); margin: var(--s2) 0 0; padding: var(--s3) var(--s4);
+  border: 1px solid rgb(245 196 81 / 55%); border-radius: var(--r-control); background: var(--brand-tint);
+}
+.prize-estimate span { font-size: var(--fs-13); font-weight: 600; color: var(--muted); }
+.prize-estimate strong { font-size: var(--fs-20); font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
+.prize-estimate small { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prize-estimate-hint { margin: var(--s2) 0 0; font-size: 12px; color: var(--muted); }
 @media (max-width: 700px) { .prize-preview ul { grid-template-columns: minmax(0, 1fr); } }
 .card > .hint:last-child { margin: 0; font-size: var(--fs-13); }
 .sell-grid > div > :last-child { margin-bottom: 0; }

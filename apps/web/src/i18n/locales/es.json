@@ -121,9 +121,9 @@
   },
   "sell": {
     "prizesTitle": "Premios si gana",
-    "prizesPerPeso": "Premios si gana, por cada RD$1 jugado",
-    "prizesFor": "Premios si gana, jugando {{amount}}",
-    "prizeUpTo": "Hasta {{amount}}",
+    "prizeMultipliers": "Multiplicador de premio (gana × el monto jugado)",
+    "estimatedEarning": "Ganancia estimada si gana",
+    "estimateHint": "Escriba los números y un monto para ver la ganancia estimada.",
     "title": "Vender",
     "chooseDraw": "Elija un sorteo",
     "noOpenDraws": "No hay sorteos abiertos ahora.",

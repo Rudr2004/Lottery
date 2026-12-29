@@ -1,4 +1,4 @@
-import { BET_TYPES, DEFAULT_SETTINGS, potentialWinnings, sellLine, validateLine, type BetLine, type BetType, type ErrorCode, type PayoutTable, type PotentialWinnings } from '@lottery/rules-core';
+import { BET_TYPES, DEFAULT_SETTINGS, potentialWinnings, sellLine, validateLine, type BetType, type ErrorCode, type PayoutTable, type PotentialWinnings } from '@lottery/rules-core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiFailure, serverNow } from '../../api/client';
@@ -46,53 +46,62 @@ function toPotential(w: PotentialWinnings): Potential {
   }
 }
 
-/** A valid line of each bet type with any numbers: the prizes depend only on the type and the stake. */
-function sampleLine(betType: BetType, stake: bigint): BetLine {
+/**
+ * The headline multiplier of each bet type on this draw: quiniela's 1st position, palé's best pair
+ * of positions, tripleta's all three. (Quiniela's 2nd/3rd, palé's other pairs and tripleta's two of
+ * three pay less; the lines on the ticket still show every prize.)
+ */
+function topMultiplier(table: PayoutTable, betType: BetType): bigint {
+  const max = (...values: bigint[]) => values.reduce((a, b) => (b > a ? b : a));
   switch (betType) {
     case 'SINGLE':
-      return { betType, numbers: [1], stake };
+      return table.single.first;
     case 'PAIR':
-      return { betType, numbers: [1, 2], stake };
+      return max(table.pair.firstSecond, table.pair.firstThird, table.pair.secondThird);
     case 'TRIPLE':
-      return { betType, numbers: [1, 2, 3], stake };
+      return table.triple.all;
   }
 }
-const ONE_PESO = 100n;
+
+const multiplierText = (m: bigint) => `×${Number(m).toLocaleString('en-US')}`;
 
 /**
- * D87: what a play wins, shown while the seller types, for each bet type side by side: quiniela by
- * position, palé by pair of positions, tripleta all three (and two of three when the draw pays it).
- * For the amount entered, or per RD$1 until there is one; the type the typed numbers make is
- * highlighted. The same rules-core calculation as the lines on the ticket, so the figures match.
+ * What a play can win, while the seller types: each bet type's multiplier on this draw side by side
+ * (the type the typed numbers make is highlighted), then, once there are numbers and an amount, the
+ * estimated earning for that play: amount × the type's multiplier.
  */
 function PrizePreview({ payouts, stakeText, typedBet }: { payouts: Payouts; stakeText: string; typedBet: BetType | undefined }) {
   const { t } = useTranslation();
   const entered = pesosInputToCentavos(stakeText);
-  const stake = entered === null ? ONE_PESO : BigInt(entered);
   const table = payoutTable(payouts);
+  const estimate = typedBet && entered !== null && BigInt(entered) > 0n ? { stake: entered, multiplier: topMultiplier(table, typedBet) } : null;
   return (
     <section className="prize-preview" aria-label={t('sell.prizesTitle')} data-testid="prize-preview">
-      <p className="prize-preview-title">{entered === null ? t('sell.prizesPerPeso') : t('sell.prizesFor', { amount: formatMoney(entered) })}</p>
+      <p className="prize-preview-title">{t('sell.prizeMultipliers')}</p>
       <ul>
         {BET_TYPES.map((betType) => {
-          const potential = toPotential(potentialWinnings(sellLine(sampleLine(betType, stake), table), DEFAULT_SETTINGS));
           const current = betType === typedBet;
-          // The headline is the biggest single outcome: quiniela's 1st (its `max` adds the positions,
-          // which only a number repeated in the results can pay); the breakdown shows every prize.
-          const top = potential.betType === 'SINGLE' ? potential.first : potential.max;
           return (
             <li key={betType} className={current ? 'is-typed' : undefined} aria-current={current ? 'true' : undefined} data-testid={`prize-${betType}`}>
               <span className="prize-type">
                 <BetTypeName betType={betType} />
               </span>
-              <span className="prize-max">{t('sell.prizeUpTo', { amount: formatMoney(top) })}</span>
-              <span className="potential">
-                <PotentialText potential={potential} />
-              </span>
+              <span className="prize-max">{multiplierText(topMultiplier(table, betType))}</span>
             </li>
           );
         })}
       </ul>
+      {estimate ? (
+        <p className="prize-estimate" data-testid="prize-estimate" aria-live="polite">
+          <span>{t('sell.estimatedEarning')}</span>
+          <strong>{formatMoney((BigInt(estimate.stake) * estimate.multiplier).toString())}</strong>
+          <small>
+            {formatMoney(estimate.stake)} {multiplierText(estimate.multiplier)}
+          </small>
+        </p>
+      ) : (
+        <p className="prize-estimate-hint">{t('sell.estimateHint')}</p>
+      )}
     </section>
   );
 }

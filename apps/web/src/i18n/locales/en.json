@@ -121,9 +121,9 @@
   },
   "sell": {
     "prizesTitle": "Prizes if it wins",
-    "prizesPerPeso": "Prizes if it wins, per RD$1 played",
-    "prizesFor": "Prizes if it wins, playing {{amount}}",
-    "prizeUpTo": "Up to {{amount}}",
+    "prizeMultipliers": "Prize multiplier (wins × the amount played)",
+    "estimatedEarning": "Estimated earning if it wins",
+    "estimateHint": "Enter the numbers and an amount to see the estimated earning.",
     "title": "Sell",
     "chooseDraw": "Choose a draw",
     "noOpenDraws": "No draws are open right now.",
