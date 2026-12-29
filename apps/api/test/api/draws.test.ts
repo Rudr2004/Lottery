@@ -163,6 +163,42 @@ describe('draw status (D-2, D-4, invariant 6)', () => {
   });
 });
 
+describe('delete a draft (D-9)', () => {
+  const deleteDraw = (id: string) => call(h.app, 'DELETE', `/api/draws/${id}`, s.admin);
+
+  it('deletes a DRAFT draw with its counters (a per-number limit set as a draft included); it is gone everywhere', async () => {
+    const { draw } = (await createDraw(drawInput(now, world.lotteryId))).json();
+    await call(h.app, 'PUT', `/api/draws/${draw.id}/limits/keys`, s.admin, { betType: 'SINGLE', numbers: [7], limit: '500' });
+
+    const response = await deleteDraw(draw.id);
+    expect(response.statusCode, response.body).toBe(204);
+    expect(response.body).toBe('');
+    expect((await call(h.app, 'GET', `/api/draws/${draw.id}`, s.admin)).json()).toEqual({ error: { code: 'NOT_FOUND' } });
+    const listed = (await call(h.app, 'GET', '/api/draws', s.admin)).json().draws as { id: string }[];
+    expect(listed.map((d) => d.id)).not.toContain(draw.id);
+    expect(await h.db.selectFrom('draw_total_counter').select('draw_id').where('draw_id', '=', draw.id).execute()).toEqual([]);
+    expect(await h.db.selectFrom('limit_counter').select('draw_id').where('draw_id', '=', draw.id).execute()).toEqual([]);
+    // Deleting it again, or any unknown draw, is NOT_FOUND.
+    expect((await deleteDraw(draw.id)).json()).toEqual({ error: { code: 'NOT_FOUND' } });
+  });
+
+  it('an opened draw (before its opening time or on sale) and a closed one are DRAW_NOT_DELETABLE and stay unchanged', async () => {
+    const { draw } = (await createDraw(drawInput(now, world.lotteryId))).json();
+    await call(h.app, 'POST', `/api/draws/${draw.id}/open`, s.admin);
+    await call(h.app, 'POST', '/api/tickets', s.sellerA, saleOf(world.liveDrawId, [single(3, '100')]));
+
+    for (const id of [draw.id, world.liveDrawId]) {
+      const refused = await deleteDraw(id);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json()).toEqual({ error: { code: 'DRAW_NOT_DELETABLE' } });
+      expect((await call(h.app, 'GET', `/api/draws/${id}`, s.admin)).json().draw.status).toBe('OPEN');
+    }
+    await call(h.app, 'POST', `/api/draws/${world.liveDrawId}/close`, s.admin);
+    expect((await deleteDraw(world.liveDrawId)).json()).toEqual({ error: { code: 'DRAW_NOT_DELETABLE' } });
+    expect((await call(h.app, 'GET', `/api/draws/${world.liveDrawId}/report`, s.admin)).json().total.tickets).toBe(1);
+  });
+});
+
 describe('limits (A3, L-5..L-7)', () => {
   const limitsUrl = () => `/api/draws/${world.liveDrawId}/limits`;
 

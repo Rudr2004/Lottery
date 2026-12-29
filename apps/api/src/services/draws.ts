@@ -1,4 +1,5 @@
 import {
+  canDeleteDraw,
   canEditDrawConfig,
   canEditSchedule,
   canSell,
@@ -184,6 +185,23 @@ export async function updateDrawSchedule(db: Kysely<Database>, id: string, input
       .execute();
   });
   return getDraw(db, id);
+}
+
+/**
+ * D-9: deletes a DRAFT draw with its counters (its total and any per-number limits set while it
+ * was a draft). A draft was never on sale, so nothing else refers to it. The draw row is locked
+ * FOR UPDATE first (C-8), so an Open running at the same moment either finishes first (and the
+ * delete is refused) or finds the draw gone.
+ */
+export async function deleteDraw(db: Kysely<Database>, id: string): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    const draw = await lockDraw(trx, id, 'update');
+    const allowed = canDeleteDraw(draw.status);
+    if (!allowed.ok) throw apiError(allowed.error);
+    await trx.deleteFrom('limit_counter').where('draw_id', '=', id).execute();
+    await trx.deleteFrom('draw_total_counter').where('draw_id', '=', id).execute();
+    await trx.deleteFrom('draw').where('id', '=', id).execute();
+  });
 }
 
 /** Locks the draw row: FOR SHARE (sale, payment, limit change) or FOR UPDATE (status changes, edits). Always the first lock (C-8). */

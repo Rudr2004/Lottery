@@ -146,6 +146,31 @@ test('countdown colours: amber from 10 minutes, red from 2 minutes', async ({ br
   await seller.context().close();
 });
 
+test('prizes if it wins (D87): per RD$1 until there is an amount, then for that amount; the typed bet type is highlighted', async ({ browser }) => {
+  await createDraw(3_600_000);
+  const seller = await newPage(browser, 'vendedor.a');
+  await selectDraw(seller, LOTTERY);
+  const prizes = seller.getByTestId('prize-preview');
+  await expect(prizes).toContainText('por cada RD$1');
+  await expect(prizes.getByTestId('prize-SINGLE')).toContainText('1ra: RD$60 · 2da: RD$8 · 3ra: RD$4');
+  await expect(prizes.getByTestId('prize-PAIR')).toContainText('1ra+2da: RD$1,000 · 1ra+3ra: RD$1,000 · 2da+3ra: RD$100');
+  await expect(prizes.getByTestId('prize-TRIPLE')).toContainText('Los tres: RD$20,000 · Dos de tres: RD$100');
+
+  await seller.locator('input[name=numbers]').fill('12 34');
+  await expect(prizes.getByTestId('prize-PAIR')).toHaveAttribute('aria-current', 'true');
+  await expect(prizes.getByTestId('prize-SINGLE')).not.toHaveAttribute('aria-current', 'true');
+  await seller.locator('input[name=stake]').fill('10');
+  await expect(prizes).toContainText('jugando RD$10');
+  await expect(prizes.getByTestId('prize-SINGLE')).toContainText('Hasta RD$600');
+  await expect(prizes.getByTestId('prize-PAIR')).toContainText('Hasta RD$10,000');
+  await expect(prizes.getByTestId('prize-PAIR')).toContainText('1ra+2da: RD$10,000 · 1ra+3ra: RD$10,000 · 2da+3ra: RD$1,000');
+
+  // The line added carries the same figures.
+  await seller.locator('input[name=stake]').press('Enter');
+  await expect(seller.getByTestId('line-0')).toContainText('1ra+2da: RD$10,000');
+  await seller.context().close();
+});
+
 test('pay: the code field has the focus, the result is one card, and focus returns after paying', async ({ browser }) => {
   // A winning ticket: sold, then results once the cut-off has passed. The seller logs in first, so
   // the 6 s sale window only has to cover the sale request, not a page load.

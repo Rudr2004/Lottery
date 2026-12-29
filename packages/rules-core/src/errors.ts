@@ -34,6 +34,8 @@ export const ERROR_CODES = [
   'RESULTS_NOT_ENTERED',
   // D-8: an opened draw's times change only until its opening time.
   'SCHEDULE_LOCKED',
+  // D-9: only a DRAFT draw can be deleted.
+  'DRAW_NOT_DELETABLE',
 
   // API-level codes (not business rules): malformed input, missing session, unknown or duplicate
   // records, unexpected failures.

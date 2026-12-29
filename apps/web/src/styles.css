@@ -223,14 +223,11 @@ label.check input { min-height: 0; box-shadow: none; accent-color: var(--brand);
 .password-field .reveal,
 .password-field .reveal:hover:not(:disabled),
 .password-field .reveal:active:not(:disabled) {
-  /* Centered with top/bottom 0 + auto margins, so it never depends on `translate` (which a button
-     hover `transform` or the CSS minifier can drop). */
-  position: absolute; right: 6px; top: 0; bottom: 0; margin: auto 0; translate: none; transform: none;
-  display: flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--muted);
+  position: absolute; right: 6px; top: 50%; translate: 0 -50%; transform: none;
+  width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--muted);
 }
 .password-field .reveal:hover:not(:disabled), .password-field .reveal[aria-pressed='true'] { color: var(--brand); background: rgb(255 255 255 / 6%); }
-.password-field .reveal svg { display: block; flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.password-field .reveal svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* --- Shell: 248 px glass sidebar, content up to 1200 px --------------------------------------- */
 :root { --side: 248px; }
@@ -698,6 +695,22 @@ th, td { text-align: left; } /* global, as before Phase 8: the print layout reli
   transform: translateY(-6px);
   box-shadow: inset 0 0 0 2px var(--chip-d), 0 6px 0 var(--chip-d), 0 0 0 3px var(--brand), 0 14px 28px -6px rgb(245 196 81 / 70%);
 }
+/* Prizes if it wins (D87): one card per bet type, side by side; the type the typed numbers make
+   is lit gold. Static, no motion beyond the highlight's transition. */
+.prize-preview { margin: 0 0 var(--s3); }
+.prize-preview-title { margin: 0 0 var(--s2); font-size: var(--fs-13); font-weight: 600; color: var(--muted); }
+.prize-preview ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.prize-preview li {
+  display: flex; flex-direction: column; gap: 2px; padding: var(--s2) var(--s3); min-width: 0;
+  border: 1px solid var(--border); border-radius: var(--r-control); background: rgb(255 255 255 / 2.5%);
+  transition: border-color var(--fast), background-color var(--fast), box-shadow var(--fast);
+}
+.prize-preview .prize-type { font-size: var(--fs-13); font-weight: 600; color: var(--muted); }
+.prize-preview .prize-max { font-size: var(--fs-16); font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.prize-preview .potential { font-size: 12px; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prize-preview li.is-typed { border-color: rgb(245 196 81 / 55%); background: var(--brand-tint); box-shadow: 0 8px 22px -14px rgb(245 196 81 / 70%); }
+.prize-preview li.is-typed .prize-type, .prize-preview li.is-typed .prize-max { color: var(--brand); }
+@media (max-width: 700px) { .prize-preview ul { grid-template-columns: minmax(0, 1fr); } }
 .card > .hint:last-child { margin: 0; font-size: var(--fs-13); }
 .sell-grid > div > :last-child { margin-bottom: 0; }
 
@@ -1007,6 +1020,17 @@ th, td { text-align: left; } /* global, as before Phase 8: the print layout reli
 #root .results-board { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); font-size: var(--fs-13); color: var(--muted); }
 .results-board .big-numbers { font-size: var(--fs-16); }
 #root .agree { color: var(--success); font-size: var(--fs-14); font-weight: 600; }
+
+/* --- Most bet numbers (results, D86): the total with a bar against the top number; rows in the
+   results being reviewed or entered are marked green. */
+.top-numbers > .hint { margin: -4px 0 var(--s4); font-size: var(--fs-13); }
+.top-numbers table { margin-bottom: var(--s3); }
+.top-number { display: inline-flex; align-items: center; gap: var(--s2); }
+.top-total { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 120px; }
+.top-bar { display: block; width: 100%; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 6%); overflow: hidden; }
+.top-bar > span { display: block; height: 100%; border-radius: 2px; background: var(--grad-gold); }
+#root .top-numbers tr.hit td { background: rgb(52 211 153 / 7%); }
+#root .top-numbers tr.hit td:first-child { box-shadow: inset 3px 0 0 var(--success); }
 
 /* --- Summary tiles: lifted stat cards with an accent edge ------------------------------------- */
 #root .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s3); margin: 0 0 var(--s5); }

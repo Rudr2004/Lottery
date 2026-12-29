@@ -114,6 +114,17 @@ export interface LimitUsage {
   keys: KeyUsage[];
 }
 
+/** How much is bet on one number in a draw (D86): a play's whole stake counts toward each of its numbers. */
+export interface NumberExposure {
+  number: number;
+  lines: number;
+  single: Money;
+  pair: Money;
+  triple: Money;
+  total: Money;
+  singleIfFirst: Money;
+}
+
 export interface PrizeSummary {
   results: [number, number, number];
   tickets: number;

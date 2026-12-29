@@ -34,6 +34,7 @@
     "INVALID_STATE_TRANSITION": "Esta acción no está permitida en el estado actual del sorteo.",
     "RESULTS_NOT_ENTERED": "Aún no se han ingresado los resultados de este sorteo.",
     "SCHEDULE_LOCKED": "Las horas ya no se pueden cambiar: las ventas de este sorteo ya empezaron.",
+    "DRAW_NOT_DELETABLE": "Solo se puede eliminar un borrador: este sorteo ya fue abierto.",
     "INVALID_REQUEST": "La solicitud no es válida. Revise los datos ingresados.",
     "UNAUTHENTICATED": "Su sesión ha expirado. Inicie sesión de nuevo.",
     "NOT_FOUND": "No se encontró el registro solicitado.",
@@ -119,6 +120,10 @@
     "potentialTriple2of3": "Los tres: {{all}} · Dos de tres: {{twoOfThree}}"
   },
   "sell": {
+    "prizesTitle": "Premios si gana",
+    "prizesPerPeso": "Premios si gana, por cada RD$1 jugado",
+    "prizesFor": "Premios si gana, jugando {{amount}}",
+    "prizeUpTo": "Hasta {{amount}}",
     "title": "Vender",
     "chooseDraw": "Elija un sorteo",
     "noOpenDraws": "No hay sorteos abiertos ahora.",
@@ -227,6 +232,8 @@
     "open": "Abrir sorteo",
     "closeEarly": "Cerrar ventas ahora",
     "closeQuestion": "¿Cerrar las ventas de este sorteo ahora? No se puede deshacer.",
+    "delete": "Eliminar sorteo",
+    "deleteQuestion": "¿Eliminar este sorteo en borrador? No se puede deshacer.",
     "lockedHint": "Los pagos no se pueden cambiar después de abrir el sorteo; las horas, solo hasta que empiecen las ventas.",
     "notOnSaleYet": "Todavía no está a la venta: los vendedores lo ven en “Próximos sorteos” hasta que abra.",
     "editTimes": "Editar horas",
@@ -265,7 +272,17 @@
     "previewSummary": "Tickets ganadores: {{winners}} de {{tickets}} · Total a pagar:",
     "confirm": "Confirmar y guardar",
     "lockedPaid_one": "No se pueden corregir: ya se pagó {{count}} ticket ({{total}}).",
-    "lockedPaid_other": "No se pueden corregir: ya se pagaron {{count}} tickets ({{total}})."
+    "lockedPaid_other": "No se pueden corregir: ya se pagaron {{count}} tickets ({{total}}).",
+    "topNumbers": "Números más jugados",
+    "topNumbersHint": "Una jugada cuenta para cada uno de sus números, así que estos totales no suman las ventas.",
+    "noBets": "Todavía no hay jugadas en este sorteo.",
+    "number": "Número",
+    "plays": "Jugadas",
+    "totalBet": "Total jugado",
+    "ifFirst": "Quiniela paga si sale 1ra",
+    "inResults": "En los resultados",
+    "showAll": "Ver todos ({{count}})",
+    "showTop": "Ver los {{count}} primeros"
   },
   "winners": {
     "count": "Tickets ganadores: {{count}}",

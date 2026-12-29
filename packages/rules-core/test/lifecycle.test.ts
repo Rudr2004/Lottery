@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   DRAW_STATUSES,
+  canDeleteDraw,
   canEditDrawConfig,
   canEditSchedule,
   canSell,
@@ -79,6 +80,15 @@ describe('canEditDrawConfig (P-8, D-4)', () => {
     expect(canEditDrawConfig('DRAFT').ok).toBe(true);
     for (const status of ['OPEN', 'CLOSED', 'RESULTS_ENTERED'] as const) {
       expect(canEditDrawConfig(status)).toEqual({ ok: false, error: 'PAYOUTS_LOCKED' });
+    }
+  });
+});
+
+describe('canDeleteDraw (D-9)', () => {
+  it('allows deleting only a DRAFT draw', () => {
+    expect(canDeleteDraw('DRAFT').ok).toBe(true);
+    for (const status of ['OPEN', 'CLOSED', 'RESULTS_ENTERED'] as const) {
+      expect(canDeleteDraw(status)).toEqual({ ok: false, error: 'DRAW_NOT_DELETABLE' });
     }
   });
 });

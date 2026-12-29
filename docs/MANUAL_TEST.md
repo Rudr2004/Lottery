@@ -71,6 +71,8 @@ Mark each check ✅ or ❌, and note the screen and what you saw for every ❌.
 | 2 | After closing: 1ra, 2da, 3ra, Revisar | Blue "Confirme los resultados" box: "Tickets ganadores: x de y · Total a pagar: RD$z"; nothing is saved yet |
 | 3 | Confirmar y guardar | Green notice with winners and total; label **Con resultados**; a "Corregir resultados" form remains |
 | 4 | After any prize is paid | Amber box: results can no longer be corrected (1 ticket paid, RD$x); no inputs |
+| 5 | Any time (D86) | "Números más jugados" card under the form: numbers by total bet, highest first, with Jugadas, Quiniela / Palé / Tripleta, Total jugado (gold bar) and "Quiniela paga si sale 1ra"; top 10, "Ver todos (n)" for the rest; "Todavía no hay jugadas…" with no sales |
+| 6 | Revisar some results | The numbers in them are marked green "En los resultados" in that card; after saving, the entered results stay marked |
 
 ### A8 Admin · Ganadores tab
 | # | Do | Expect |
@@ -107,6 +109,7 @@ Mark each check ✅ or ❌, and note the screen and what you saw for every ❌.
 | 3 | Type `7` | A **QUINIELA** tag appears by the label; `7 12` → PALÉ, `7-12-34` → TRIPLETA |
 | 4 | Tab, type an amount, Enter | Line added on the right: type, numbers in bold monospace, amount, possible prize per position, ✕; cursor back in Números |
 | 5 | Quick amounts RD$5…RD$100 | Fill the amount field (they do not add a line by themselves) |
+| 5a | Look under the quick amounts (D87) | **Premios si gana, por cada RD$1 jugado**: Quiniela, Palé, Tripleta, each with "Hasta RD$x" and the prize per position. Type an amount → the title says "jugando RD$x" and every prize is for that amount. Type `12 34` → the Palé box is outlined in gold |
 | 6 | F9 or Ctrl+Enter | Sells (the button shows the F9 key) |
 | 7 | A line over the limit | The line turns red with "Límite alcanzado. **Disponible: RD$x**"; nothing is sold; ✕ removes it |
 | 8 | Wait for the countdown to reach 0 | The card greys out, then disappears; "Este sorteo cerró. Elija otro." |

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
-import type { Draw, PrizeSummary, Winners } from '../../api/types';
+import type { Draw, NumberExposure, PrizeSummary, Winners } from '../../api/types';
 import { Balls, ErrorBox, Loading, Money, Notice } from '../../components/common';
 import { DEFAULT_SETTINGS } from '@lottery/rules-core';
+import { percentOf } from '../../lib/chart';
 import { formatMoney } from '../../lib/money';
 import { digitsFor } from '../../lib/numbers';
 import { useResource } from '../../lib/use-resource';
@@ -11,8 +12,96 @@ import { DrawTabs } from './DrawDetail';
 
 const POSITION_KEYS = ['results.position1', 'results.position2', 'results.position3'] as const;
 
+/** Rows shown before "Show all": the numbers that matter most while entering results. */
+const TOP_ROWS = 10;
+
+/**
+ * D86: the numbers bet most in the draw, highest total first, with the stake by bet type and what
+ * the quiniela plays pay if the number comes out 1st. Numbers in `results` (the results being
+ * reviewed, or those entered) are marked. Read only.
+ */
+function TopNumbers({ rows, results }: { rows: readonly NumberExposure[]; results: readonly number[] | null }) {
+  const { t } = useTranslation();
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.slice(0, TOP_ROWS);
+  const top = rows[0] ? BigInt(rows[0].total) : 0n;
+  return (
+    <div className="card top-numbers" data-testid="top-numbers">
+      <h2>{t('results.topNumbers')}</h2>
+      <p className="hint">{t('results.topNumbersHint')}</p>
+      {rows.length === 0 ? (
+        <p className="muted">{t('results.noBets')}</p>
+      ) : (
+        <>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th className="num">#</th>
+                  <th>{t('results.number')}</th>
+                  <th className="num">{t('results.plays')}</th>
+                  <th className="money">{t('bet.SINGLE')}</th>
+                  <th className="money">{t('bet.PAIR')}</th>
+                  <th className="money">{t('bet.TRIPLE')}</th>
+                  <th className="money">{t('results.totalBet')}</th>
+                  <th className="money">{t('results.ifFirst')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((row, i) => {
+                  const hit = results?.includes(row.number) ?? false;
+                  return (
+                    <tr key={row.number} className={hit ? 'hit' : undefined}>
+                      <td className="num muted">{i + 1}</td>
+                      <td>
+                        <span className="top-number">
+                          <Balls numbers={[row.number]} />
+                          {hit && <span className="label label-success">{t('results.inResults')}</span>}
+                        </span>
+                      </td>
+                      <td className="num">{row.lines}</td>
+                      <td className="money">
+                        <Money value={row.single} />
+                      </td>
+                      <td className="money">
+                        <Money value={row.pair} />
+                      </td>
+                      <td className="money">
+                        <Money value={row.triple} />
+                      </td>
+                      <td className="money">
+                        <span className="top-total">
+                          <strong>
+                            <Money value={row.total} />
+                          </strong>
+                          <span className="top-bar" aria-hidden="true">
+                            <span style={{ width: percentOf(BigInt(row.total), top) }} />
+                          </span>
+                        </span>
+                      </td>
+                      <td className="money">
+                        <Money value={row.singleIfFirst} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {rows.length > TOP_ROWS && (
+            <button type="button" className="link" onClick={() => setAll((v) => !v)} aria-expanded={all}>
+              {all ? t('results.showTop', { count: TOP_ROWS }) : t('results.showAll', { count: rows.length })}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * A6: enter the three results, see what they pay (winning tickets, total payout) and confirm.
+ * Below, the numbers bet most in the draw (D86), so the admin sees where the money is.
  * A correction follows the same steps, only while no ticket is paid; otherwise the screen says why
  * it is locked. The server decides both (RESULTS_NOT_ALLOWED_YET, RESULTS_LOCKED_PAID).
  */
@@ -21,6 +110,7 @@ export function Results({ drawId }: { drawId: string }) {
   const [tick, setTick] = useState(0);
   const draw = useResource(() => api.get<{ draw: Draw }>(`/api/draws/${drawId}`), `${drawId}|${tick}`);
   const winners = useResource(() => api.get<Winners>(`/api/draws/${drawId}/winners`), `${drawId}|w|${tick}`);
+  const exposure = useResource(() => api.get<{ numbers: NumberExposure[] }>(`/api/draws/${drawId}/numbers`), `${drawId}|n|${tick}`);
   const [values, setValues] = useState<[string, string, string]>(['', '', '']);
   const [preview, setPreview] = useState<PrizeSummary | null>(null);
   const [done, setDone] = useState<PrizeSummary | null>(null);
@@ -129,6 +219,8 @@ export function Results({ drawId }: { drawId: string }) {
         </div>
       )}
       <ErrorBox error={error} />
+      {exposure.data && <TopNumbers rows={exposure.data.numbers} results={preview?.results ?? d?.results ?? null} />}
+      <ErrorBox error={exposure.error} />
     </DrawTabs>
   );
 }

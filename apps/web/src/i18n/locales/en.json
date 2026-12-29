@@ -34,6 +34,7 @@
     "INVALID_STATE_TRANSITION": "This action is not allowed in the draw's current status.",
     "RESULTS_NOT_ENTERED": "Results for this draw have not been entered yet.",
     "SCHEDULE_LOCKED": "Times can no longer be changed: sales for this draw have started.",
+    "DRAW_NOT_DELETABLE": "Only a draft can be deleted: this draw has already been opened.",
     "INVALID_REQUEST": "The request is not valid. Check the data entered.",
     "UNAUTHENTICATED": "Your session has expired. Please log in again.",
     "NOT_FOUND": "The requested record was not found.",
@@ -119,6 +120,10 @@
     "potentialTriple2of3": "All three: {{all}} · Two of three: {{twoOfThree}}"
   },
   "sell": {
+    "prizesTitle": "Prizes if it wins",
+    "prizesPerPeso": "Prizes if it wins, per RD$1 played",
+    "prizesFor": "Prizes if it wins, playing {{amount}}",
+    "prizeUpTo": "Up to {{amount}}",
     "title": "Sell",
     "chooseDraw": "Choose a draw",
     "noOpenDraws": "No draws are open right now.",
@@ -227,6 +232,8 @@
     "open": "Open draw",
     "closeEarly": "Close sales now",
     "closeQuestion": "Close sales for this draw now? This cannot be undone.",
+    "delete": "Delete draw",
+    "deleteQuestion": "Delete this draft draw? This cannot be undone.",
     "lockedHint": "Payouts cannot change after the draw opens; times only until sales start.",
     "notOnSaleYet": "Not on sale yet: sellers see it under “Coming up” until it opens.",
     "editTimes": "Edit times",
@@ -265,7 +272,17 @@
     "previewSummary": "Winning tickets: {{winners}} of {{tickets}} · Total payout:",
     "confirm": "Confirm and save",
     "lockedPaid_one": "Cannot be corrected: {{count}} ticket has already been paid ({{total}}).",
-    "lockedPaid_other": "Cannot be corrected: {{count}} tickets have already been paid ({{total}})."
+    "lockedPaid_other": "Cannot be corrected: {{count}} tickets have already been paid ({{total}}).",
+    "topNumbers": "Most bet numbers",
+    "topNumbersHint": "A play counts toward every number in it, so these totals do not add up to sales.",
+    "noBets": "No bets on this draw yet.",
+    "number": "Number",
+    "plays": "Plays",
+    "totalBet": "Total bet",
+    "ifFirst": "Single pays if 1st",
+    "inResults": "In the results",
+    "showAll": "Show all ({{count}})",
+    "showTop": "Show top {{count}}"
   },
   "winners": {
     "count": "Winning tickets: {{count}}",

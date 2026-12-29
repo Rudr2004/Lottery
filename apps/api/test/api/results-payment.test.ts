@@ -175,6 +175,33 @@ describe('payment (S4, Y-1..Y-3, invariant 5)', () => {
   });
 });
 
+describe('numbers bet most (A6, D86)', () => {
+  const numbers = (drawId = world.liveDrawId) => call(h.app, 'GET', `/api/draws/${drawId}/numbers`, s.admin);
+
+  it('each number with its stake by bet type, the total and what quiniela pays if it comes 1st; highest total first', async () => {
+    await sellThree(); // single 1 RD$5 + pair 1-2 RD$1; single 50 RD$3; single 3 RD$2
+    const response = await numbers();
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json().numbers).toEqual([
+      { number: 1, lines: 2, single: '500', pair: '100', triple: '0', total: '600', singleIfFirst: '30000' },
+      { number: 50, lines: 1, single: '300', pair: '0', triple: '0', total: '300', singleIfFirst: '18000' },
+      { number: 3, lines: 1, single: '200', pair: '0', triple: '0', total: '200', singleIfFirst: '12000' },
+      { number: 2, lines: 1, single: '0', pair: '100', triple: '0', total: '100', singleIfFirst: '0' },
+    ]);
+    // Read only: the same after results are entered, and nothing about the draw changed.
+    await close();
+    await enter([1, 2, 3]);
+    expect((await numbers()).json().numbers[0]).toMatchObject({ number: 1, total: '600' });
+  });
+
+  it('a draw without sales has no rows; an unknown draw is NOT_FOUND', async () => {
+    expect((await numbers()).json()).toEqual({ numbers: [] });
+    const unknown = await numbers('00000000-0000-4000-8000-000000000000');
+    expect(unknown.statusCode).toBe(404);
+    expect(unknown.json()).toEqual({ error: { code: 'NOT_FOUND' } });
+  });
+});
+
 describe('winners and report (A7, A8, invariant 7)', () => {
   it('winners list with totals: total, paid, unpaid', async () => {
     const { a1, b1 } = await sellThree();

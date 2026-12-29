@@ -34,6 +34,14 @@ export function canEditDrawConfig(status: DrawStatus): Result<void, 'PAYOUTS_LOC
 }
 
 /**
+ * D-9: only a DRAFT draw can be deleted. A draft has never been on sale, so it has no tickets,
+ * results or payments; from opening on, a draw stays on record.
+ */
+export function canDeleteDraw(status: DrawStatus): Result<void, 'DRAW_NOT_DELETABLE'> {
+  return status === 'DRAFT' ? ok(undefined) : err('DRAW_NOT_DELETABLE');
+}
+
+/**
  * D-8: can the schedule change to `next` now? In DRAFT, whenever it is valid. An OPEN draw keeps
  * its times editable until its opening time arrives: before then nothing can have been sold
  * (D-3), so no ticket shows the old times. The new schedule must be valid and its cut-off still

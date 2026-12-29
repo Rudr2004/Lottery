@@ -1,8 +1,23 @@
-import { buildDrawReport, sumRows, type RulesSettings } from '@lottery/rules-core';
+import { buildDrawReport, numberExposure, sumRows, type RulesSettings } from '@lottery/rules-core';
 import type { Kysely } from 'kysely';
 import type { Database } from '../db/schema';
 import { getDraw } from './draws';
 import { ticketViews } from './tickets';
+
+/**
+ * The numbers bet most in a draw (A6 results, D86): rules-core numberExposure over every sold line.
+ * Read only; any status (a draft simply has none).
+ */
+export async function drawNumberExposure(db: Kysely<Database>, drawId: string) {
+  const draw = await getDraw(db, drawId);
+  const lines = await db
+    .selectFrom('ticket_line as l')
+    .innerJoin('ticket as t', 't.id', 'l.ticket_id')
+    .select(['l.bet_type', 'l.numbers', 'l.stake'])
+    .where('t.draw_id', '=', drawId)
+    .execute();
+  return { numbers: numberExposure(lines.map((l) => ({ betType: l.bet_type, numbers: l.numbers, stake: l.stake })), draw.payouts.single.first) };
+}
 
 /** The draw report (A8): rules-core buildDrawReport over every ticket, with names attached. */
 export async function drawReport(db: Kysely<Database>, drawId: string) {

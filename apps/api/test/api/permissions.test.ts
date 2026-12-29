@@ -21,7 +21,7 @@ beforeAll(async () => {
 afterAll(() => h.close());
 
 type Role = 'admin' | 'seller';
-type Method = 'GET' | 'POST' | 'PUT' | 'PATCH';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 const D = () => world.liveDrawId;
 
 const MATRIX: [Method, () => string, Role[]][] = [
@@ -39,6 +39,8 @@ const MATRIX: [Method, () => string, Role[]][] = [
   ['GET', () => `/api/draws/${D()}`, ['admin']],
   ['PUT', () => `/api/draws/${D()}`, ['admin']],
   ['PUT', () => `/api/draws/${D()}/schedule`, ['admin']],
+  // The live draw is OPEN, so the admin's call is refused (409) and nothing is deleted.
+  ['DELETE', () => `/api/draws/${D()}`, ['admin']],
   ['POST', () => `/api/draws/${world.drawId}/open`, ['admin']],
   ['POST', () => `/api/draws/${world.drawId}/close`, ['admin']],
   ['GET', () => `/api/draws/${D()}/limits`, ['admin']],
@@ -48,6 +50,7 @@ const MATRIX: [Method, () => string, Role[]][] = [
   ['POST', () => `/api/draws/${D()}/results/preview`, ['admin']],
   ['PUT', () => `/api/draws/${D()}/results`, ['admin']],
   ['GET', () => `/api/draws/${D()}/winners`, ['admin']],
+  ['GET', () => `/api/draws/${D()}/numbers`, ['admin']],
   ['GET', () => `/api/draws/${D()}/report`, ['admin']],
   ['GET', () => '/api/sell/draws', ['seller']],
   ['POST', () => '/api/tickets', ['seller']],

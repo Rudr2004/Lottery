@@ -9,8 +9,9 @@ import { useResource } from '../../lib/use-resource';
 
 /**
  * Header and tabs shared by the draw pages: summary, limits (A3), results (A6), winners (A7),
- * report (A8). The header carries the status and the main action for the draw's state: open a
- * draft, close sales early (with confirmation), enter results once sales are closed.
+ * report (A8). The header carries the status and the main action for the draw's state: edit,
+ * delete (D-9, with confirmation) or open a draft, close sales early (with confirmation), enter
+ * results once sales are closed.
  */
 export function DrawTabs({ drawId, children, onChanged, refreshKey }: { drawId: string; children: ReactNode; onChanged?: () => void; refreshKey?: number }) {
   const { t } = useTranslation();
@@ -42,6 +43,19 @@ export function DrawTabs({ drawId, children, onChanged, refreshKey }: { drawId: 
     }
   };
 
+  // D-9: a draft is deleted for good; the admin goes back to the list of draws.
+  const remove = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.delete(`/api/draws/${drawId}`);
+      navigate('/admin/draws');
+    } catch (e) {
+      setError(e);
+      setBusy(false);
+    }
+  };
+
   const d = draw.data?.draw;
   const salesOver = d !== undefined && (d.status === 'CLOSED' || (d.status === 'OPEN' && new Date(d.cutoffAt).getTime() <= serverNow()));
   return (
@@ -68,6 +82,7 @@ export function DrawTabs({ drawId, children, onChanged, refreshKey }: { drawId: 
                   <Link to={`${base}/edit`} className="button">
                     {t('common.edit')}
                   </Link>
+                  <ConfirmButton className="danger-outline" label={t('drawDetail.delete')} question={t('drawDetail.deleteQuestion')} onConfirm={() => void remove()} disabled={busy} />
                   <button type="button" className="primary" onClick={() => void act('open')} disabled={busy} title={busy ? t('common.working') : undefined}>
                     {t('drawDetail.open')}
                   </button>

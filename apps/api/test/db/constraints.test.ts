@@ -122,6 +122,20 @@ describe('draws (D-1, D-2, P-8, I-6)', () => {
     });
   });
 
+  it('D-9: only a DRAFT draw (and its counters) can be deleted; an opened draw and its counters cannot', async () => {
+    await inRollback(db, async (trx) => {
+      const f = await createFixtures(trx);
+      await expectConstraint(trx, 'draw_delete_draft_only', () => trx.deleteFrom('draw_total_counter').where('draw_id', '=', f.drawId).execute());
+      await expectConstraint(trx, 'draw_delete_draft_only', () => trx.deleteFrom('draw').where('id', '=', f.drawId).execute());
+
+      const draft = await trx.insertInto('draw').values(drawValues(f.lotteryId)).returning('id').executeTakeFirstOrThrow();
+      await trx.insertInto('draw_total_counter').values({ draw_id: draft.id, limit_amount: 5_000_000n }).execute();
+      await trx.deleteFrom('draw_total_counter').where('draw_id', '=', draft.id).execute();
+      await trx.deleteFrom('draw').where('id', '=', draft.id).execute();
+      expect(await trx.selectFrom('draw').select('id').where('id', '=', draft.id).execute()).toEqual([]);
+    });
+  });
+
   it('D-8: an OPEN draw before its opening time may change its times (cut-off still in the future); its payouts stay locked', async () => {
     await inRollback(db, async (trx) => {
       const f = await createFixtures(trx);

@@ -26,10 +26,10 @@ import {
 } from '../http/schemas';
 import { login, logout, setLanguage } from '../services/auth';
 import { createBranch, createLottery, createSeller, listBranches, listLotteries, listSellers, setSellerActive } from '../services/directory';
-import { changeDrawStatus, createDraw, drawsOpenForSale, getDraw, listDraws, sellerDraws, updateDraw, updateDrawSchedule } from '../services/draws';
+import { changeDrawStatus, createDraw, deleteDraw, drawsOpenForSale, getDraw, listDraws, sellerDraws, updateDraw, updateDrawSchedule } from '../services/draws';
 import { limitUsage, setDefaultLimit, setKeyLimit, setTotalLimit } from '../services/limits';
 import { payTicket } from '../services/payment';
-import { drawReport, drawWinners } from '../services/report';
+import { drawNumberExposure, drawReport, drawWinners } from '../services/report';
 import { enterResults, previewResults } from '../services/results';
 import { sellTicket } from '../services/sale';
 import { printTicket, ticketPrints } from '../services/prints';
@@ -114,6 +114,12 @@ export function registerRoutes(app: FastifyInstance, { db, settings, cookieSecur
     const { id } = parse(idParams, request.params);
     return { draw: await updateDraw(db, id, parse(drawBody, request.body)) };
   });
+  // D-9: a DRAFT draw only.
+  app.delete('/api/draws/:id', { preHandler: ADMIN }, async (request, reply) => {
+    const { id } = parse(idParams, request.params);
+    await deleteDraw(db, id);
+    return reply.code(204).send();
+  });
   // D-8: times only; an opened draw until its opening time.
   app.put('/api/draws/:id/schedule', { preHandler: ADMIN }, async (request) => {
     const { id } = parse(idParams, request.params);
@@ -163,6 +169,11 @@ export function registerRoutes(app: FastifyInstance, { db, settings, cookieSecur
   app.get('/api/draws/:id/winners', { preHandler: ADMIN }, async (request) => {
     const { id } = parse(idParams, request.params);
     return drawWinners(db, id, settings);
+  });
+  // D86: how much is bet on each number, for the admin entering results.
+  app.get('/api/draws/:id/numbers', { preHandler: ADMIN }, async (request) => {
+    const { id } = parse(idParams, request.params);
+    return drawNumberExposure(db, id);
   });
   app.get('/api/draws/:id/report', { preHandler: ADMIN }, async (request) => {
     const { id } = parse(idParams, request.params);
