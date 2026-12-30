@@ -5,7 +5,7 @@ import { api } from '../../api/client';
 import type { BetType, LimitUsage } from '../../api/types';
 import { BetTypeName, ErrorBox, Loading, Money, Notice, Numbers, Progress, ProgressBar } from '../../components/common';
 import { codeText } from '../../lib/errors';
-import { centavosToPesosInput, pesosInputToCentavos } from '../../lib/money';
+import { centavosToPesosInput, moneyUnitLabel, pesosInputToCentavos } from '../../lib/money';
 import { useResource } from '../../lib/use-resource';
 import { parseNumbers } from '../../lib/numbers';
 import { DrawTabs } from './DrawDetail';
@@ -100,9 +100,9 @@ export function Limits({ drawId }: { drawId: string }) {
                 }}
               >
                 <label>
-                  {t('limits.newLimit')}
+                  {t('limits.newLimit', { unit: moneyUnitLabel() })}
                   <span className="prefix">
-                    RD$ <input name="totalLimit" className="short" inputMode="numeric" value={total ?? centavosToPesosInput(data.total.limit)} onChange={(e) => setTotal(e.target.value)} />
+                    {moneyUnitLabel()} <input name="totalLimit" className="short" inputMode="numeric" value={total ?? centavosToPesosInput(data.total.limit)} onChange={(e) => setTotal(e.target.value)} />
                   </span>
                 </label>
                 <button type="submit">{t('common.save')}</button>
@@ -129,7 +129,7 @@ export function Limits({ drawId }: { drawId: string }) {
                   <label>
                     <BetTypeName betType={bt} />
                     <span className="prefix">
-                      RD${' '}
+                      {moneyUnitLabel()}{' '}
                       <input
                         name={`default-${bt}`}
                         className="short"
@@ -155,9 +155,9 @@ export function Limits({ drawId }: { drawId: string }) {
                   <input name="keyNumbers" value={keyNumbers} onChange={(e) => setKeyNumbers(e.target.value)} placeholder="27 · 27 45 · 1 2 3" autoComplete="off" />
                 </label>
                 <label>
-                  {t('limits.newLimit')}
+                  {t('limits.newLimit', { unit: moneyUnitLabel() })}
                   <span className="prefix">
-                    RD$ <input name="keyLimit" className="short" inputMode="numeric" value={keyLimit} onChange={(e) => setKeyLimit(e.target.value)} />
+                    {moneyUnitLabel()} <input name="keyLimit" className="short" inputMode="numeric" value={keyLimit} onChange={(e) => setKeyLimit(e.target.value)} />
                   </span>
                 </label>
                 <button type="submit">{t('common.save')}</button>

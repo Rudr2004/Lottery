@@ -8,6 +8,7 @@
 export const RULES_CORE_PACKAGE = '@lottery/rules-core';
 
 export * from './bets';
+export * from './cancellation';
 export * from './errors';
 export * from './exposure';
 export * from './lifecycle';

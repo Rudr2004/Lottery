@@ -13,13 +13,13 @@ describe('GET /api/health', () => {
   it('returns ok and the business name without a session', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/health' });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: 'ok', business: { name: 'Banca Demo' } });
+    expect(response.json()).toEqual({ status: 'ok', business: { name: 'Banca Demo', unit: 'PESOS' } });
   });
 
   it('the business name comes from BUSINESS_NAME', async () => {
     const named = buildApp({ db, businessName: 'Banca La Suerte' });
     try {
-      expect((await named.inject({ method: 'GET', url: '/api/health' })).json()).toEqual({ status: 'ok', business: { name: 'Banca La Suerte' } });
+      expect((await named.inject({ method: 'GET', url: '/api/health' })).json()).toEqual({ status: 'ok', business: { name: 'Banca La Suerte', unit: 'PESOS' } });
     } finally {
       await named.close();
     }

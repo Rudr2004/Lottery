@@ -36,6 +36,11 @@ export const ERROR_CODES = [
   'SCHEDULE_LOCKED',
   // D-9: only a DRAFT draw can be deleted.
   'DRAW_NOT_DELETABLE',
+  // C-10: a seller cancels their own ticket only within the cancellation window after the sale.
+  'CANCEL_WINDOW_PASSED',
+  // C-10: a cancellation is final; a cancelled ticket can be neither cancelled again nor paid.
+  'ALREADY_CANCELLED',
+  'TICKET_CANCELLED',
 
   // API-level codes (not business rules): malformed input, missing session, unknown or duplicate
   // records, unexpected failures.

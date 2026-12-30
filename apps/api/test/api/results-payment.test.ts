@@ -57,9 +57,44 @@ describe('results entry (A6, D-5, P-1..P-4)', () => {
     await close();
     const response = await preview([1, 2, 3]);
     expect(response.statusCode, response.body).toBe(200);
-    expect(response.json().preview).toEqual({ results: [1, 2, 3], tickets: 3, winningTickets: 2, totalPayout: '130800' });
+    expect(response.json().preview).toMatchObject({ results: [1, 2, 3], tickets: 3, winningTickets: 2, totalPayout: '130800' });
     expect((await ticket(a1)).prize).toBeNull();
     expect((await call(h.app, 'GET', `/api/draws/${world.liveDrawId}`, s.admin)).json().draw.status).toBe('CLOSED');
+  });
+
+  it('preview and saved summary: total sales, profit or loss (sales − prizes) and the bets by type, winners first', async () => {
+    await sellThree();
+    await close();
+    // Sales: 500 + 100 + 300 + 200 = RD$11; prizes RD$1,308 → a loss of RD$1,297.
+    const expected = {
+      totalSales: '1100',
+      totalPayout: '130800',
+      net: '-129700',
+      byType: {
+        SINGLE: {
+          lines: 3,
+          winningLines: 2,
+          sales: '1000',
+          prizes: '30800',
+          bets: [
+            { numbers: [1], lines: 1, stake: '500', prize: '30000' },
+            { numbers: [3], lines: 1, stake: '200', prize: '800' },
+            { numbers: [50], lines: 1, stake: '300', prize: '0' },
+          ],
+        },
+        PAIR: { lines: 1, winningLines: 1, sales: '100', prizes: '100000', bets: [{ numbers: [1, 2], lines: 1, stake: '100', prize: '100000' }] },
+        TRIPLE: { lines: 0, winningLines: 0, sales: '0', prizes: '0', bets: [] },
+      },
+    };
+    expect((await preview([1, 2, 3])).json().preview).toMatchObject(expected);
+
+    const none = await call(h.app, 'GET', `/api/draws/${world.liveDrawId}/results/summary`, s.admin);
+    expect(none.json()).toEqual({ summary: null });
+    await enter([1, 2, 3]);
+    const saved = await call(h.app, 'GET', `/api/draws/${world.liveDrawId}/results/summary`, s.admin);
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(saved.json().summary).toMatchObject({ results: [1, 2, 3], ...expected });
+    expect((await call(h.app, 'GET', `/api/draws/${world.liveDrawId}/results/summary`, s.sellerA)).statusCode).toBe(403);
   });
 
   it('entering results stores every line and ticket prize in the same transaction (C-5); losers get 0', async () => {
@@ -67,7 +102,7 @@ describe('results entry (A6, D-5, P-1..P-4)', () => {
     await close();
     const response = await enter([1, 2, 3]);
     expect(response.statusCode, response.body).toBe(200);
-    expect(response.json().summary).toEqual({ results: [1, 2, 3], tickets: 3, winningTickets: 2, totalPayout: '130800' });
+    expect(response.json().summary).toMatchObject({ results: [1, 2, 3], tickets: 3, winningTickets: 2, totalPayout: '130800' });
     expect(response.json().draw).toMatchObject({ status: 'RESULTS_ENTERED', results: [1, 2, 3] });
     expect(response.json().draw.resultsEnteredAt).not.toBeNull();
 
@@ -94,7 +129,7 @@ describe('results entry (A6, D-5, P-1..P-4)', () => {
     await enter([1, 2, 3]);
     const corrected = await enter([50, 9, 8]);
     expect(corrected.statusCode, corrected.body).toBe(200);
-    expect(corrected.json().summary).toEqual({ results: [50, 9, 8], tickets: 3, winningTickets: 1, totalPayout: '18000' });
+    expect(corrected.json().summary).toMatchObject({ results: [50, 9, 8], tickets: 3, winningTickets: 1, totalPayout: '18000' });
     expect((await ticket(a1)).prize).toBe('0');
     expect((await ticket(a2)).prize).toBe('18000');
     expect((await ticket(b1)).prize).toBe('0');
@@ -202,6 +237,25 @@ describe('numbers bet most (A6, D86)', () => {
   });
 });
 
+describe('watch screen (D88)', () => {
+  it('every number with its quiniela stake across shops (0 when none), palés and tripletas most bet first, sales and tickets', async () => {
+    await sellThree();
+    await sell(s.sellerB, [{ betType: 'PAIR', numbers: [1, 2], stake: '300' }, { betType: 'TRIPLE', numbers: [9, 8, 7], stake: '100' }]);
+    const response = await call(h.app, 'GET', `/api/draws/${world.liveDrawId}/watch`, s.admin);
+    expect(response.statusCode, response.body).toBe(200);
+    const body = response.json();
+    expect(body.draw).toMatchObject({ id: world.liveDrawId, status: 'OPEN' });
+    expect(body.numbers).toHaveLength(99);
+    expect(body.numbers[0]).toEqual({ number: 1, lines: 1, stake: '500', ifFirst: '30000' });
+    expect(body.numbers.find((n: { number: number }) => n.number === 2)).toEqual({ number: 2, lines: 0, stake: '0', ifFirst: '0' });
+    expect(body.pairs).toEqual([{ numbers: [1, 2], lines: 2, stake: '400', ifHit: '400000' }]);
+    expect(body.triples).toEqual([{ numbers: [7, 8, 9], lines: 1, stake: '100', ifHit: '2000000' }]);
+    expect(body).toMatchObject({ tickets: 4, lines: 6, sales: '1500' });
+    expect(typeof body.serverNow).toBe('string');
+    expect((await call(h.app, 'GET', '/api/draws/00000000-0000-0000-0000-000000000000/watch', s.admin)).statusCode).toBe(404);
+  });
+});
+
 describe('winners and report (A7, A8, invariant 7)', () => {
   it('winners list with totals: total, paid, unpaid', async () => {
     const { a1, b1 } = await sellThree();
@@ -227,7 +281,7 @@ describe('winners and report (A7, A8, invariant 7)', () => {
 
     const report = (await call(h.app, 'GET', `/api/draws/${world.liveDrawId}/report`, s.admin)).json();
     expect(report.totalsAgree).toBe(true);
-    expect(report.total).toEqual({ tickets: 4, sales: '2200', prizes: '136800', prizesPaid: '130000', net: '-134600' });
+    expect(report.total).toEqual({ tickets: 4, sales: '2200', prizes: '136800', prizesPaid: '130000', net: '-134600', commission: '0' });
     const bySeller = Object.fromEntries(report.bySeller.map((r: { sellerName: string }) => [r.sellerName, r]));
     expect(bySeller['Vendedor A']).toMatchObject({ tickets: 2, sales: '900', prizes: '130000', prizesPaid: '130000', branchName: 'Sucursal Principal' });
     expect(bySeller['Vendedor B']).toMatchObject({ tickets: 1, sales: '200', prizes: '800', prizesPaid: '0' });
@@ -240,7 +294,7 @@ describe('winners and report (A7, A8, invariant 7)', () => {
   it('the report works before results (prizes 0) and for an unknown draw is NOT_FOUND', async () => {
     await sellThree();
     const report = (await call(h.app, 'GET', `/api/draws/${world.liveDrawId}/report`, s.admin)).json();
-    expect(report.total).toEqual({ tickets: 3, sales: '1100', prizes: '0', prizesPaid: '0', net: '1100' });
+    expect(report.total).toEqual({ tickets: 3, sales: '1100', prizes: '0', prizesPaid: '0', net: '1100', commission: '0' });
     expect(report.totalsAgree).toBe(true);
     expect((await call(h.app, 'GET', `/api/draws/${crypto.randomUUID()}/report`, s.admin)).json()).toEqual({ error: { code: 'NOT_FOUND' } });
   });
@@ -250,6 +304,6 @@ describe('winners and report (A7, A8, invariant 7)', () => {
     await close();
     await enter([1, 2, 3]);
     const mine = (await call(h.app, 'GET', `/api/my/tickets?drawId=${world.liveDrawId}`, s.sellerA)).json();
-    expect(mine.totals).toEqual({ tickets: 2, totalStake: '900', totalPrize: '130000' });
+    expect(mine.totals).toEqual({ tickets: 2, totalStake: '900', totalPrize: '130000', totalCommission: '0', cancelled: 0 });
   });
 });

@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { BET_TYPES, type BetType } from '../src/bets';
-import { numberExposure, type ExposureLine } from '../src/exposure';
+import { numberExposure, watchBoard, type ExposureLine } from '../src/exposure';
 import { pesos } from './support/fixtures';
 
 const line = (betType: BetType, numbers: number[], stakePesos: number): ExposureLine => ({ betType, numbers, stake: pesos(stakePesos) });
@@ -48,5 +48,40 @@ describe('numberExposure (A6 results, D86)', () => {
         for (let i = 1; i < stats.length; i++) expect(stats[i - 1]!.total >= stats[i]!.total).toBe(true);
       }),
     );
+  });
+});
+
+describe('watchBoard (owner watch screen, D88)', () => {
+  const M = { singleFirst: 60n, pairTop: 1000n, tripleAll: 20000n };
+  const lines: ExposureLine[] = [
+    { betType: 'SINGLE', numbers: [12], stake: pesos(10) },
+    { betType: 'SINGLE', numbers: [12], stake: pesos(5) },
+    { betType: 'SINGLE', numbers: [7], stake: pesos(20) },
+    { betType: 'PAIR', numbers: [34, 12], stake: pesos(3) },
+    { betType: 'PAIR', numbers: [12, 34], stake: pesos(4) },
+    { betType: 'PAIR', numbers: [1, 2], stake: pesos(10) },
+    { betType: 'TRIPLE', numbers: [3, 2, 1], stake: pesos(1) },
+  ];
+
+  it('every playable number in order with its quiniela stake, 0 when nobody bet on it', () => {
+    const board = watchBoard(lines, { numberMin: 1, numberMax: 99 }, M);
+    expect(board.numbers).toHaveLength(99);
+    expect(board.numbers[0]).toEqual({ number: 1, lines: 0, stake: 0n, ifFirst: 0n });
+    expect(board.numbers.find((n) => n.number === 12)).toEqual({ number: 12, lines: 2, stake: pesos(15), ifFirst: pesos(15) * 60n });
+    expect(board.numbers.find((n) => n.number === 7)?.stake).toBe(pesos(20));
+    // Palé and tripleta stakes do not count on the board's numbers: they are listed below it.
+    expect(board.numbers.find((n) => n.number === 34)?.stake).toBe(0n);
+    expect(watchBoard([], { numberMin: 0, numberMax: 99 }, M).numbers).toHaveLength(100);
+  });
+
+  it('palés and tripletas grouped by combination whatever the order typed, most bet first', () => {
+    const board = watchBoard(lines, { numberMin: 1, numberMax: 99 }, M);
+    expect(board.pairs).toEqual([
+      { numbers: [1, 2], lines: 1, stake: pesos(10), ifHit: pesos(10) * 1000n },
+      { numbers: [12, 34], lines: 2, stake: pesos(7), ifHit: pesos(7) * 1000n },
+    ]);
+    expect(board.triples).toEqual([{ numbers: [1, 2, 3], lines: 1, stake: pesos(1), ifHit: pesos(1) * 20000n }]);
+    expect(board.sales).toBe(pesos(53));
+    expect(board.lines).toBe(7);
   });
 });

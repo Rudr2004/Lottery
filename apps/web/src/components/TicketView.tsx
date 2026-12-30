@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { Potential, Ticket } from '../api/types';
 import { formatMoney } from '../lib/money';
+import { formatDateTime } from '../lib/time';
+import { Link } from '../lib/router';
 import { Balls, BetTypeName, DateTime, Money, Status } from './common';
 
 /** P-10: what each line can win (per position, per combination, full / 2-of-3). */
@@ -22,9 +24,17 @@ export function PotentialText({ potential }: { potential: Potential }) {
 
 /** S2 / A9: a ticket with its lines, potential winnings, results, prize and payment. */
 export function TicketView({ ticket }: { ticket: Ticket }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const others = ticket.group?.tickets.filter((g) => g.code !== ticket.code) ?? [];
   return (
-    <article className="ticket" aria-label={t('ticket.title', { code: ticket.code })}>
+    <article className={ticket.cancellation ? 'ticket ticket-cancelled' : 'ticket'} aria-label={t('ticket.title', { code: ticket.code })}>
+      {ticket.cancellation && (
+        <p className="cancel-banner" role="status" data-testid="ticket-cancelled">
+          <strong>{t('cancel.cancelled')}</strong>
+          <span>{t('cancel.banner', { name: ticket.cancellation.by.displayName, at: formatDateTime(ticket.cancellation.at, i18n.language) })}</span>
+          {ticket.cancellation.reason && <span className="cancel-reason">“{ticket.cancellation.reason}”</span>}
+        </p>
+      )}
       <header>
         <h2>
           {t('ticket.code')} <span className="ticket-code" data-testid="ticket-code">{ticket.code}</span>
@@ -44,8 +54,26 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
           <dd>
             {ticket.seller.displayName} · {ticket.branch.name}
           </dd>
+          {ticket.commission !== '0' && (
+            <>
+              <dt>{t('sellers.commission')}</dt>
+              <dd data-testid="ticket-commission">
+                <Money value={ticket.commission} />
+              </dd>
+            </>
+          )}
         </dl>
       </header>
+      {others.length > 0 && (
+        <p className="ticket-group" data-testid="ticket-group">
+          <span className="muted">{t('group.title')}:</span>
+          {others.map((g) => (
+            <Link key={g.code} to={`/tickets/${encodeURIComponent(g.code)}`} className="group-chip">
+              <strong>{g.lotteryName}</strong> <span className="mono">{g.code}</span>
+            </Link>
+          ))}
+        </p>
+      )}
       <table>
         <thead>
           <tr>
@@ -90,7 +118,7 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
           </tr>
         </tfoot>
       </table>
-      {ticket.draw.results ? (
+      {ticket.cancellation ? null : ticket.draw.results ? (
         <p className="ticket-outcome">
           {t('ticket.results')} <Balls numbers={ticket.draw.results} /> —{' '}
           <strong data-testid="ticket-prize">{ticket.prize !== null && ticket.prize !== '0' ? t('ticket.wins', { prize: formatMoney(ticket.prize) }) : t('ticket.noPrize')}</strong>

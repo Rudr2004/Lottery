@@ -163,6 +163,8 @@ test('prizes if it wins: each bet type multiplier, then the estimated earning on
   await seller.locator('input[name=stake]').fill('10');
   await expect(prizes.getByTestId('prize-estimate')).toContainText('RD$10,000');
   await expect(prizes.getByTestId('prize-estimate')).toContainText('RD$10 ×1,000');
+  // Every amount the pair can win, as on the printed ticket.
+  await expect(prizes.getByTestId('prize-estimate-all')).toContainText('1ra+2da: RD$10,000 · 1ra+3ra: RD$10,000 · 2da+3ra: RD$1,000');
 
   // The line added carries the same figures.
   await seller.locator('input[name=stake]').press('Enter');

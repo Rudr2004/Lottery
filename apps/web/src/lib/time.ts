@@ -11,8 +11,8 @@ export function formatDateTime(iso: string, language: string): string {
   return new Intl.DateTimeFormat(localeOf(language), { timeZone: TIME_ZONE, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 }
 
-export function formatTime(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(localeOf(language), { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+export function formatTime(iso: string, language: string, withSeconds = false): string {
+  return new Intl.DateTimeFormat(localeOf(language), { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit', ...(withSeconds ? { second: '2-digit' } : {}) }).format(new Date(iso));
 }
 
 function partsInZone(date: Date): Record<string, string> {

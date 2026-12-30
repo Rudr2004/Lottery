@@ -8,7 +8,7 @@ import { registerAuth } from './http/auth-plugin';
 import { apiError, errorHandler } from './http/errors';
 import { stringifyJson } from './http/json';
 import { DEFAULT_RATE_LIMITS, type RateLimits } from './http/rate-limits';
-import { DEFAULT_BUSINESS_NAME } from './config';
+import { DEFAULT_BUSINESS_NAME, type MoneyUnit } from './config';
 import { registerRoutes } from './routes';
 
 export interface AppOptions {
@@ -23,6 +23,8 @@ export interface AppOptions {
   readonly trustProxy?: boolean;
   /** Printed at the top of every ticket (BUSINESS_NAME). */
   readonly businessName?: string;
+  /** How amounts are shown (MONEY_UNIT): pesos or points. */
+  readonly moneyUnit?: MoneyUnit;
 }
 
 /** Builds the Fastify app without listening, so tests can use `app.inject()`. */
@@ -46,7 +48,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     registerAuth(instance, { db: options.db, cookieSecure });
     const businessName = options.businessName ?? DEFAULT_BUSINESS_NAME;
     // Public: the business name is shown on the login screen and in the header (it is printed on every ticket anyway).
-    instance.get('/api/health', (_request, reply) => reply.send({ status: 'ok', business: { name: businessName } }));
+    instance.get('/api/health', (_request, reply) => reply.send({ status: 'ok', business: { name: businessName, unit: options.moneyUnit ?? 'PESOS' } }));
     registerRoutes(instance, { db: options.db, settings, cookieSecure, rateLimits, businessName });
     done();
   });

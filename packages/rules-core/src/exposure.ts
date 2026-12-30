@@ -68,3 +68,82 @@ export function numberExposure(lines: readonly ExposureLine[], firstMultiplier: 
     }))
     .sort((a, b) => (a.total === b.total ? a.number - b.number : a.total > b.total ? -1 : 1));
 }
+
+/** One number on the watch board (D88): what is bet on it as a quiniela, 0 when nothing. */
+export interface WatchNumber {
+  readonly number: number;
+  /** Quiniela lines on this number. */
+  readonly lines: number;
+  /** Quiniela stake on this number. */
+  readonly stake: Centavos;
+  /** What those lines pay if the number comes out 1st: stake × the 1st multiplier. */
+  readonly ifFirst: Centavos;
+}
+
+/** One combination of a palé or tripleta (numbers sorted) with everything bet on it. */
+export interface WatchCombo {
+  readonly numbers: readonly number[];
+  readonly lines: number;
+  readonly stake: Centavos;
+  /** What those lines pay at best: stake × the type's top multiplier (palé best pair, tripleta all three). */
+  readonly ifHit: Centavos;
+}
+
+export interface WatchBoard {
+  /** Every playable number from numberMin to numberMax, in order, zeros included. */
+  readonly numbers: readonly WatchNumber[];
+  /** Palé combinations, most bet first (then by number). */
+  readonly pairs: readonly WatchCombo[];
+  /** Tripleta combinations, most bet first (then by number). */
+  readonly triples: readonly WatchCombo[];
+  /** Every stake sold. */
+  readonly sales: Centavos;
+  readonly lines: number;
+}
+
+/** Top multipliers the board needs: quiniela 1st, palé's best pair, tripleta all three. */
+export interface WatchMultipliers {
+  readonly singleFirst: bigint;
+  readonly pairTop: bigint;
+  readonly tripleAll: bigint;
+}
+
+function combos(lines: readonly ExposureLine[], betType: 'PAIR' | 'TRIPLE', multiplier: bigint): WatchCombo[] {
+  const byKey = new Map<string, { numbers: number[]; lines: number; stake: Centavos }>();
+  for (const line of lines) {
+    if (line.betType !== betType) continue;
+    const numbers = [...line.numbers].sort((a, b) => a - b);
+    const key = numbers.join('-');
+    const acc = byKey.get(key) ?? { numbers, lines: 0, stake: 0n };
+    acc.lines += 1;
+    acc.stake += line.stake;
+    byKey.set(key, acc);
+  }
+  return [...byKey.values()]
+    .map((c) => ({ ...c, ifHit: c.stake * multiplier }))
+    .sort((a, b) => (a.stake === b.stake ? a.numbers.join('-').localeCompare(b.numbers.join('-'), 'en', { numeric: true }) : a.stake > b.stake ? -1 : 1));
+}
+
+/**
+ * D88, the owner's watch screen while a draw is open: across every shop, the quiniela stake on each
+ * playable number (0 when nobody bet on it) and the palé and tripleta combinations, most bet first.
+ */
+export function watchBoard(lines: readonly ExposureLine[], range: { readonly numberMin: number; readonly numberMax: number }, multipliers: WatchMultipliers): WatchBoard {
+  const singles = new Map<number, { lines: number; stake: Centavos }>();
+  let sales = 0n;
+  for (const line of lines) {
+    sales += line.stake;
+    if (line.betType !== 'SINGLE') continue;
+    const n = line.numbers[0]!;
+    const acc = singles.get(n) ?? { lines: 0, stake: 0n };
+    acc.lines += 1;
+    acc.stake += line.stake;
+    singles.set(n, acc);
+  }
+  const numbers: WatchNumber[] = [];
+  for (let n = range.numberMin; n <= range.numberMax; n++) {
+    const acc = singles.get(n) ?? { lines: 0, stake: 0n };
+    numbers.push({ number: n, lines: acc.lines, stake: acc.stake, ifFirst: acc.stake * multipliers.singleFirst });
+  }
+  return { numbers, pairs: combos(lines, 'PAIR', multipliers.pairTop), triples: combos(lines, 'TRIPLE', multipliers.tripleAll), sales, lines: lines.length };
+}

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { api, serverNow } from '../api/client';
 import type { PrintRecord, PrintResponse, Ticket } from '../api/types';
-import { DateTime, ErrorBox, Loading } from '../components/common';
+import { DateTime, ErrorBox, Loading, Notice } from '../components/common';
 import { fitPageToTicket, PrintTicket } from '../components/PrintTicket';
 import { Ticket3D } from '../components/Ticket3D';
 import { TicketView } from '../components/TicketView';
@@ -72,7 +72,39 @@ export function TicketPage({ code }: { code: string }) {
   }, [autoPrint, code]);
 
   const data = ticket.data?.ticket;
-  const mayPrint = data !== undefined && (user.role === 'ADMIN' || data.seller.id === user.id);
+  const mayPrint = data !== undefined && !data.cancellation && (user.role === 'ADMIN' || data.seller.id === user.id);
+  // C-10: who may try to cancel (the server decides for sure): an admin, the team's manager, or the
+  // seller within 10 minutes of the sale; only while the draw is open and the ticket unpaid.
+  const mayCancel =
+    data !== undefined &&
+    !data.cancellation &&
+    !data.payment &&
+    data.draw.status === 'OPEN' &&
+    Date.parse(data.draw.cutoffAt) > serverNow() &&
+    (user.role === 'ADMIN' || user.role === 'MANAGER' || (data.seller.id === user.id && serverNow() - Date.parse(data.soldAt) <= 10 * 60_000));
+  const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState('');
+  const [cancelError, setCancelError] = useState<unknown>(undefined);
+  const [cancelled, setCancelled] = useState(false);
+  const cancelTicket = async () => {
+    setBusy(true);
+    setCancelError(undefined);
+    try {
+      await api.post(`/api/tickets/${encodeURIComponent(code)}/cancel`, reason.trim() ? { reason: reason.trim() } : {});
+      setConfirming(false);
+      setCancelled(true);
+      setTick((n) => n + 1);
+    } catch (error) {
+      setCancelError(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const cancelButton = mayCancel && (
+    <button type="button" className="danger-outline" onClick={() => setConfirming(true)} disabled={busy} data-testid="cancel-button">
+      {t('cancel.button')}
+    </button>
+  );
   const layout = printData ? buildPrintLayout(printData, i18n.getFixedT(printData.ticket.language)) : null;
 
   const printButton = mayPrint && (
@@ -100,6 +132,7 @@ export function TicketPage({ code }: { code: string }) {
           )}
           <p className="actions">
             {printButton}
+            {cancelButton}
             <button type="button" className="primary big" onClick={() => navigate('/sell')} autoFocus>
               {t('sell.newTicket')}
             </button>
@@ -112,13 +145,35 @@ export function TicketPage({ code }: { code: string }) {
               {t('sell.newTicket')}
             </Link>
           ) : (
-            <Link to="/admin/tickets" className="button">
-              {t('lookup.another')}
+            <Link to={user.role === 'MANAGER' ? '/team' : '/admin/tickets'} className="button">
+              {user.role === 'MANAGER' ? t('nav.team') : t('lookup.another')}
             </Link>
           )}
           {printButton}
+          {cancelButton}
         </p>
       )}
+      {confirming && (
+        <div className="card cancel-confirm" role="alertdialog" aria-labelledby="cancel-title" data-testid="cancel-confirm">
+          <h2 id="cancel-title">{t('cancel.title')}</h2>
+          <p>{t('cancel.body')}</p>
+          <label>
+            {t('cancel.reason')}
+            <input name="reason" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} autoFocus />
+          </label>
+          <p className="actions">
+            <button type="button" className="danger" onClick={() => void cancelTicket()} disabled={busy} data-testid="cancel-confirm-button">
+              {t('cancel.confirm')}
+            </button>
+            <button type="button" onClick={() => setConfirming(false)} disabled={busy}>
+              {t('cancel.keep')}
+            </button>
+          </p>
+          {user.role === 'SELLER' && <p className="hint">{t('cancel.sellerWindow')}</p>}
+        </div>
+      )}
+      {cancelled && <Notice>{t('cancel.done')}</Notice>}
+      <ErrorBox error={cancelError} />
       <ErrorBox error={printError} />
       {ticket.loading && !data && <Loading />}
       <ErrorBox error={ticket.error} />

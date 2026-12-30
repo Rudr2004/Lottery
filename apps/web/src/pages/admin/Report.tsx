@@ -10,7 +10,7 @@ import { useResource } from '../../lib/use-resource';
 import { DayPicker } from '../../components/DayPicker';
 import { DrawTabs } from './DrawDetail';
 
-function Cells({ row }: { row: ReportTotals }) {
+function Cells({ row, commission = false }: { row: ReportTotals; commission?: boolean }) {
   return (
     <>
       <td className="num">{row.tickets}</td>
@@ -26,6 +26,11 @@ function Cells({ row }: { row: ReportTotals }) {
       <td className="num">
         <Money value={row.net} />
       </td>
+      {commission && (
+        <td className="num">
+          <Money value={row.commission ?? '0'} />
+        </td>
+      )}
     </>
   );
 }
@@ -56,7 +61,7 @@ function TotalTiles({ tickets, sales, prizes, net, testId }: { tickets: number; 
   );
 }
 
-function Head({ first }: { first: string }) {
+function Head({ first, commission = false }: { first: string; commission?: boolean }) {
   const { t } = useTranslation();
   return (
     <thead>
@@ -67,6 +72,7 @@ function Head({ first }: { first: string }) {
         <th className="num">{t('report.prizes')}</th>
         <th className="num">{t('report.prizesPaid')}</th>
         <th className="num">{t('report.net')}</th>
+        {commission && <th className="num">{t('report.commission')}</th>}
       </tr>
     </thead>
   );
@@ -77,6 +83,8 @@ export function DrawReport({ drawId }: { drawId: string }) {
   const { t } = useTranslation();
   const report = useResource(() => api.get<ReportData>(`/api/draws/${drawId}/report`), drawId);
   const r = report.data;
+  // Seller commission: a column by seller, only once some seller earns one (the usual report is unchanged).
+  const commission = r?.total.commission !== undefined && r.total.commission !== '0';
   return (
     <DrawTabs drawId={drawId}>
       {report.loading && !r && <Loading />}
@@ -97,21 +105,21 @@ export function DrawReport({ drawId }: { drawId: string }) {
             rows={r.bySeller.map((row) => chartRow(`${row.branchId}|${row.sellerId}`, `${row.sellerName} · ${row.branchName}`, row))}
           />
           <table data-testid="report-by-seller">
-            <Head first={t('report.seller')} />
+            <Head first={t('report.seller')} commission={commission} />
             <tbody>
               {r.bySeller.map((row) => (
                 <tr key={`${row.branchId}|${row.sellerId}`}>
                   <td>
                     {row.sellerName} · {row.branchName}
                   </td>
-                  <Cells row={row} />
+                  <Cells row={row} commission={commission} />
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
                 <th>{t('report.total')}</th>
-                <Cells row={r.total} />
+                <Cells row={r.total} commission={commission} />
               </tr>
             </tfoot>
           </table>

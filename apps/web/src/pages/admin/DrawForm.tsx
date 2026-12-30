@@ -7,7 +7,7 @@ import type { Draw, Lottery } from '../../api/types';
 import { ErrorBox, Loading } from '../../components/common';
 import { defaultSchedule, ScheduleFields, scheduleFromIso, scheduleIssues, scheduleToIso, type ScheduleValue } from '../../components/ScheduleFields';
 import { codeText } from '../../lib/errors';
-import { centavosToPesosInput, formatMoney, pesosInputToCentavos } from '../../lib/money';
+import { centavosToPesosInput, formatMoney, moneyUnitLabel, pesosInputToCentavos } from '../../lib/money';
 import { Link, navigate } from '../../lib/router';
 import { useResource } from '../../lib/use-resource';
 
@@ -137,7 +137,7 @@ export function DrawForm({ drawId }: { drawId?: string }) {
     <label>
       {label}
       <span className="prefix">
-        RD$ <input name={name} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} className="short" />
+        {moneyUnitLabel()} <input name={name} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} className="short" />
       </span>
     </label>
   );

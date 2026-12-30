@@ -92,7 +92,15 @@ export function PrintTicket({ layout }: { layout: PrintLayout }) {
               </tr>
               <tr>
                 <td colSpan={3} className="pt-potential">
-                  {line.potential}
+                  <span className="pt-prizes-label">{line.prizesLabel}:</span>
+                  <span className="pt-prizes">
+                    {line.prizes.map(([label, amount]) => (
+                      <span key={label} className="pt-prize">
+                        <span>{label}</span>
+                        <span>{amount}</span>
+                      </span>
+                    ))}
+                  </span>
                 </td>
               </tr>
             </tbody>

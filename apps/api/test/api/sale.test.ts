@@ -242,7 +242,7 @@ describe('my sales (S3)', () => {
     await sell(s.sellerA, saleOf(world.liveDrawId, [single(2, '300'), single(3, '100')]));
     await sell(s.sellerB, saleOf(world.liveDrawId, [single(4, '900')]));
     const mine = (await call(h.app, 'GET', `/api/my/tickets?drawId=${world.liveDrawId}`, s.sellerA)).json();
-    expect(mine.totals).toEqual({ tickets: 2, totalStake: '900', totalPrize: '0' });
+    expect(mine.totals).toEqual({ tickets: 2, totalStake: '900', totalPrize: '0', totalCommission: '0', cancelled: 0 });
     expect(mine.tickets.every((t: { seller: { id: string } }) => t.seller.id === world.sellerIds[0])).toBe(true);
     const draws = (await call(h.app, 'GET', '/api/my/draws', s.sellerA)).json().draws;
     expect(draws.map((d: { id: string }) => d.id)).toEqual([world.liveDrawId]);

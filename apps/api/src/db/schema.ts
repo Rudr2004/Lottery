@@ -8,7 +8,7 @@ import type { BetType, DrawStatus } from '@lottery/rules-core';
 type Timestamp = ColumnType<Date, Date | string, Date | string>;
 type GeneratedTimestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 
-export type UserRole = 'ADMIN' | 'SELLER';
+export type UserRole = 'ADMIN' | 'SELLER' | 'MANAGER';
 export type LanguageCode = 'es' | 'en';
 
 export interface LotteryTable {
@@ -34,6 +34,10 @@ export interface AppUserTable {
   active: Generated<boolean>;
   language: Generated<LanguageCode>;
   created_at: GeneratedTimestamp;
+  /** Seller's commission in basis points (1000 = 10 %), migration 0008. */
+  commission_bp: Generated<number>;
+  /** The seller's manager (a MANAGER user), migration 0008. */
+  manager_id: string | null;
 }
 
 export interface DrawTable {
@@ -94,6 +98,13 @@ export interface TicketTable {
   paid_by: string | null;
   /** The seller's language at the sale; every print of the ticket uses it (migration 0004). */
   language: LanguageCode;
+  /** The seller's commission on this ticket, fixed at the sale (migration 0008). */
+  commission: Generated<bigint>;
+  /** Tickets sold together on several draws share it (migration 0008). */
+  group_id: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  cancel_reason: string | null;
 }
 
 export interface TicketLineTable {

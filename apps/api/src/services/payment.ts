@@ -23,9 +23,11 @@ export async function payTicket(db: Kysely<Database>, payer: SessionUser, rawCod
     const ticket = await trx
       .selectFrom('ticket as t')
       .leftJoin('app_user as p', 'p.id', 't.paid_by')
-      .select(['t.prize', 't.paid_at', 't.paid_by', 'p.display_name as paid_by_name'])
+      .select(['t.prize', 't.paid_at', 't.paid_by', 't.cancelled_at', 'p.display_name as paid_by_name'])
       .where('t.id', '=', found.id)
       .executeTakeFirstOrThrow();
+    // A cancelled ticket (C-10) is void: it never pays, whatever its numbers.
+    if (ticket.cancelled_at) throw apiError('TICKET_CANCELLED');
 
     const decision = canPay({
       drawStatus: draw.status,

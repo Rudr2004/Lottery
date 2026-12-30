@@ -1,4 +1,4 @@
-import { formatMoney } from './money';
+import { formatMoney, withUnit } from './money';
 
 /** Axis and bar maths for the report charts. Amounts are bigint centavos, like every amount in the app. */
 
@@ -23,8 +23,8 @@ const tenths = (n: bigint): string => (n % 10n === 0n ? `${n / 10n}` : `${n / 10
 
 /** Axis tick text: in full under RD$10,000, compact from there (RD$20K, RD$1.5M). */
 export function tickLabel(centavos: bigint): string {
-  if (centavos >= 1_000_000n * ONE_PESO) return `RD$${tenths(centavos / (100_000n * ONE_PESO))}M`;
-  if (centavos >= 10_000n * ONE_PESO) return `RD$${tenths(centavos / (100n * ONE_PESO))}K`;
+  if (centavos >= 1_000_000n * ONE_PESO) return withUnit(`${tenths(centavos / (100_000n * ONE_PESO))}M`);
+  if (centavos >= 10_000n * ONE_PESO) return withUnit(`${tenths(centavos / (100n * ONE_PESO))}K`);
   return formatMoney(centavos);
 }
 

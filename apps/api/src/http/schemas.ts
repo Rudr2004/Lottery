@@ -30,8 +30,27 @@ export const sellerBody = z.strictObject({
   // Q17: at least 8 characters. (Login accepts any length, so it never reveals the policy.)
   password: z.string().min(8).max(200),
   branchId: uuid,
+  /** Commission in basis points (1000 = 10 %), 0 to 10000. */
+  commissionBp: z.number().int().min(0).max(10_000).optional(),
+  managerId: uuid.nullable().optional(),
 });
-export const sellerPatchBody = z.strictObject({ active: z.boolean() });
+export const sellerPatchBody = z
+  .strictObject({
+    active: z.boolean().optional(),
+    commissionBp: z.number().int().min(0).max(10_000).optional(),
+    managerId: uuid.nullable().optional(),
+  })
+  .refine((b) => b.active !== undefined || b.commissionBp !== undefined || b.managerId !== undefined, { message: 'nothing to change' });
+
+export const managerBody = z.strictObject({
+  displayName: z.string().trim().min(1).max(100),
+  username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,40}$/),
+  password: z.string().min(8).max(200),
+});
+export const managerPatchBody = z.strictObject({ active: z.boolean() });
+
+export const cancelBody = z.strictObject({ reason: z.string().trim().max(200).optional() }).optional();
+export const teamQuery = z.strictObject({ drawId: uuid.optional() });
 
 const payoutsSchema = z.strictObject({
   single: z.strictObject({ first: bigintString, second: bigintString, third: bigintString }),
@@ -63,6 +82,8 @@ export const resultsBody = z.strictObject({ results: z.array(z.number()).max(10)
 
 export const saleBody = z.strictObject({
   drawId: uuid,
+  /** C-11: the same lines on these other draws too, one ticket each, printed together. */
+  alsoDrawIds: z.array(uuid).max(9).optional(),
   idempotencyKey: uuid,
   lines: z.array(z.strictObject({ betType, numbers: betNumbers, stake: bigintString })).max(1000),
 });

@@ -11,7 +11,13 @@ describe('loadConfig', () => {
       trustProxy: false,
       businessName: 'Banca Demo',
       migrateOnStart: false,
+      moneyUnit: 'PESOS',
     });
+  });
+
+  it('MONEY_UNIT: pesos by default, points when asked, anything else refused', () => {
+    expect(loadConfig({ MONEY_UNIT: 'points' }).moneyUnit).toBe('POINTS');
+    expect(() => loadConfig({ MONEY_UNIT: 'dollars' })).toThrow(/MONEY_UNIT/);
   });
 
   it('rejects an invalid port', () => {

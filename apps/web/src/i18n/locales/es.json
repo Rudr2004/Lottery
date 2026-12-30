@@ -41,7 +41,10 @@
     "ALREADY_EXISTS": "Ya existe un registro con ese nombre o código.",
     "INTERNAL_ERROR": "Ocurrió un error inesperado. Intente de nuevo.",
     "AUTH_RATE_LIMITED": "Demasiados intentos fallidos. Espere {{retryAfterSeconds}} segundos e intente de nuevo.",
-    "RATE_LIMITED": "Demasiadas consultas de tickets. Espere {{retryAfterSeconds}} segundos."
+    "RATE_LIMITED": "Demasiadas consultas de tickets. Espere {{retryAfterSeconds}} segundos.",
+    "CANCEL_WINDOW_PASSED": "Pasaron más de 10 minutos desde la venta: ahora solo un gerente o un administrador puede anularlo.",
+    "ALREADY_CANCELLED": "Este ticket ya fue anulado.",
+    "TICKET_CANCELLED": "Este ticket fue anulado: no paga."
   },
   "common": {
     "loading": "Cargando…",
@@ -71,11 +74,13 @@
   },
   "role": {
     "ADMIN": "Administrador",
-    "SELLER": "Vendedor"
+    "SELLER": "Vendedor",
+    "MANAGER": "Gerente"
   },
   "nav": {
     "label": "Menú principal",
     "draws": "Sorteos",
+    "watch": "Monitor en vivo",
     "report": "Reporte",
     "ticketLookup": "Buscar ticket",
     "lotteries": "Loterías",
@@ -84,7 +89,33 @@
     "sell": "Vender",
     "mySales": "Mis ventas",
     "pay": "Pagar",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "managers": "Gerentes",
+    "team": "Mi equipo",
+    "teamTickets": "Buscar ticket"
+  },
+  "watch": {
+    "title": "Monitor en vivo",
+    "draw": "Sorteo",
+    "noDraws": "No hay ningún sorteo abierto o esperando resultados ahora.",
+    "tickets": "Tickets",
+    "status": "Estado",
+    "closesIn": "cierra en",
+    "live": "En vivo",
+    "paused": "Sin actualizar (sorteo cerrado)",
+    "updated": "actualizado {{time}}",
+    "numbersTitle": "Jugado a cada número (quinielas, todas las sucursales)",
+    "legendLow": "Menos",
+    "legendHigh": "Más",
+    "playsCount_one": "{{count}} jugada",
+    "playsCount_other": "{{count}} jugadas",
+    "pairsTitle": "Palés, los más jugados primero",
+    "triplesTitle": "Tripletas, las más jugadas primero",
+    "combosCount_one": "{{count}} combinación",
+    "combosCount_other": "{{count}} combinaciones",
+    "noCombos": "Todavía no se ha vendido ninguna.",
+    "combination": "Combinación",
+    "paysIfHit": "Paga si sale"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -117,8 +148,7 @@
     "potentialSingle": "1ra: {{first}} · 2da: {{second}} · 3ra: {{third}}",
     "potentialPair": "1ra+2da: {{firstSecond}} · 1ra+3ra: {{firstThird}} · 2da+3ra: {{secondThird}}",
     "potentialTriple": "Los tres: {{all}}",
-    "potentialTriple2of3": "Los tres: {{all}} · Dos de tres: {{twoOfThree}}",
-    "printEstimate": "×{{multiplier}} · Ganancia estimada: {{amount}}"
+    "potentialTriple2of3": "Los tres: {{all}} · Dos de tres: {{twoOfThree}}"
   },
   "sell": {
     "prizesTitle": "Premios si gana",
@@ -137,7 +167,7 @@
     "numbers": "Números",
     "numbersHint": "Hasta 3 · {{min}}–{{max}}",
     "numbersPlaceholder": "Ej.: 27 · 12-34 · 1-2-3",
-    "stake": "Monto (RD$)",
+    "stake": "Monto ({{unit}})",
     "addLine": "Agregar jugada",
     "entryHint": "1 número = quiniela, 2 = palé, 3 = tripleta. Separe con espacio o guion. Enter agrega la jugada.",
     "noLines": "Sin jugadas todavía.",
@@ -167,7 +197,10 @@
     "totals": "Tickets: {{count}}",
     "sold": "Vendido",
     "prizes": "Premios",
-    "noTickets": "Aún no ha vendido tickets en este sorteo."
+    "noTickets": "Aún no ha vendido tickets en este sorteo.",
+    "commission": "Comisión",
+    "cancelledCount_one": "{{count}} anulado",
+    "cancelledCount_other": "{{count}} anulados"
   },
   "pay": {
     "title": "Pagar premio",
@@ -247,7 +280,7 @@
     "saved": "Límite guardado.",
     "drawTotal": "Total del sorteo",
     "available": "Disponible",
-    "newLimit": "Nuevo límite (RD$)",
+    "newLimit": "Nuevo límite ({{unit}})",
     "defaults": "Límites por tipo de jugada",
     "defaultsHint": "Se aplican a cada número o combinación sin límite propio.",
     "override": "Límite para un número",
@@ -283,6 +316,20 @@
     "totalBet": "Total jugado",
     "betBy": "Jugado en",
     "srNo": "N.º",
+    "totalSales": "Ventas totales",
+    "totalPrizes": "Premios totales",
+    "profit": "Ganancia",
+    "loss": "Pérdida",
+    "summaryTitle": "Resumen del resultado",
+    "betsByType": "Todas las jugadas por tipo",
+    "betsCount_one": "{{count}} jugada",
+    "betsCount_other": "{{count}} jugadas",
+    "pays": "Paga",
+    "noBetsOfType": "No hay jugadas de este tipo.",
+    "bet": "Jugada",
+    "playsHeader": "Jugadas",
+    "prize": "Premio",
+    "wins": "Gana",
     "search": "Buscar número",
     "searchPlaceholder": "ej. 12",
     "allTypes": "Todos los tipos",
@@ -323,7 +370,8 @@
     "branch": "Sucursal",
     "total": "Total",
     "totalsAgree": "Los totales por vendedor y por sucursal coinciden.",
-    "totalsDisagree": "¡Los totales por vendedor y por sucursal no coinciden!"
+    "totalsDisagree": "¡Los totales por vendedor y por sucursal no coinciden!",
+    "commission": "Comisión"
   },
   "lotteries": {
     "title": "Loterías",
@@ -345,7 +393,12 @@
     "active": "Activo",
     "inactive": "Inactivo",
     "activate": "Activar",
-    "deactivate": "Desactivar"
+    "deactivate": "Desactivar",
+    "commission": "Comisión",
+    "commissionHint": "Porcentaje de cada venta que gana el vendedor (solo ventas nuevas).",
+    "manager": "Gerente",
+    "noManager": "Sin gerente",
+    "commissionSaved": "Comisión actualizada."
   },
   "print": {
     "copy": "COPIA",
@@ -399,5 +452,47 @@
     "closeBeforeOpen": "Las ventas deben cerrar después de abrir.",
     "drawBeforeClose": "El sorteo no puede ser antes del cierre de ventas.",
     "clock": "Hora de Santo Domingo"
+  },
+  "managers": {
+    "title": "Gerentes",
+    "hint": "Un gerente está a cargo de un grupo de vendedores: ve sus ventas y puede anular sus tickets. Asigne vendedores en la pantalla Vendedores.",
+    "sellers_one": "{{count}} vendedor",
+    "sellers_other": "{{count}} vendedores",
+    "none": "Aún no hay gerentes."
+  },
+  "team": {
+    "title": "Mi equipo",
+    "draw": "Sorteo",
+    "noDraws": "Aún no hay sorteos.",
+    "noSellers": "Aún no tiene vendedores asignados. Consulte al administrador.",
+    "seller": "Vendedor",
+    "tickets": "Tickets",
+    "sales": "Ventas",
+    "commission": "Comisión",
+    "prizes": "Premios",
+    "cancelled": "Anulados",
+    "ticketsTitle": "Tickets del equipo",
+    "noTickets": "Su equipo no ha vendido tickets en este sorteo.",
+    "total": "Total"
+  },
+  "cancel": {
+    "button": "Anular ticket",
+    "title": "¿Anular este ticket?",
+    "body": "El ticket quedará sin valor: no cuenta como venta y nunca paga. No se puede deshacer.",
+    "reason": "Motivo (opcional)",
+    "confirm": "Sí, anularlo",
+    "keep": "Conservar el ticket",
+    "done": "Ticket anulado.",
+    "cancelled": "Anulado",
+    "banner": "Anulado por {{name}} el {{at}}",
+    "sellerWindow": "Puede anular su propio ticket hasta 10 minutos después de la venta, mientras el sorteo esté abierto."
+  },
+  "group": {
+    "title": "También jugado en",
+    "alsoPlay": "Jugar también en",
+    "alsoPlayHint": "Los mismos números en otras loterías abiertas: un ticket por lotería, vendidos juntos.",
+    "soldOn_one": "Vendido en {{count}} lotería",
+    "soldOn_other": "Vendido en {{count}} loterías",
+    "totalAll": "Total de todas las loterías"
   }
 }

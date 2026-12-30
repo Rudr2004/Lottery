@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
-import type { Draw, NumberExposure, PrizeSummary, Winners } from '../../api/types';
+import type { BetType, Draw, NumberExposure, PrizeSummary, Winners } from '../../api/types';
 import { Balls, ErrorBox, Loading, Money, Notice } from '../../components/common';
 import { DEFAULT_SETTINGS } from '@lottery/rules-core';
 import { percentOf } from '../../lib/chart';
@@ -194,6 +194,103 @@ function TopNumbers({ rows, results }: { rows: readonly NumberExposure[]; result
   );
 }
 
+const BET_TYPE_ORDER: readonly BetType[] = ['SINGLE', 'PAIR', 'TRIPLE'];
+
+/** Sales − prizes on these results: the house's profit (green) or loss (red), with the totals it comes from. */
+function ProfitSummary({ summary }: { summary: PrizeSummary }) {
+  const { t } = useTranslation();
+  const net = BigInt(summary.net);
+  const loss = net < 0n;
+  return (
+    <div className={`pnl ${loss ? 'pnl-loss' : 'pnl-profit'}`} data-testid="profit-summary">
+      <span className="pnl-part">
+        <span className="pnl-label">{t('results.totalSales')}</span>
+        <Money value={summary.totalSales} />
+      </span>
+      <span className="pnl-op" aria-hidden="true">
+        −
+      </span>
+      <span className="pnl-part">
+        <span className="pnl-label">{t('results.totalPrizes')}</span>
+        <Money value={summary.totalPayout} />
+      </span>
+      <span className="pnl-op" aria-hidden="true">
+        =
+      </span>
+      <span className="pnl-part pnl-net" data-testid="profit-net">
+        <span className="pnl-label">{loss ? t('results.loss') : t('results.profit')}</span>
+        <Money value={(loss ? -net : net).toString()} />
+      </span>
+    </div>
+  );
+}
+
+/** Every bet of the draw by type (singles, pairs, triples), grouped by combination, winners first. */
+function BetsByType({ summary }: { summary: PrizeSummary }) {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState<BetType>(() => BET_TYPE_ORDER.find((b) => summary.byType[b].lines > 0) ?? 'SINGLE');
+  const current = summary.byType[tab];
+  return (
+    <div className="bets-by-type" data-testid="bets-by-type">
+      <h3>{t('results.betsByType')}</h3>
+      <div className="bet-tabs" role="tablist" aria-label={t('results.betsByType')}>
+        {BET_TYPE_ORDER.map((betType) => {
+          const s = summary.byType[betType];
+          return (
+            <button key={betType} type="button" role="tab" aria-selected={tab === betType} onClick={() => setTab(betType)} data-testid={`bets-tab-${betType}`}>
+              <span className="bet-tab-name">{t(`bet.${betType}`)}</span>
+              <span className="bet-tab-meta">
+                {t('results.betsCount', { count: s.lines })} · <Money value={s.sales} />
+              </span>
+              {BigInt(s.prizes) > 0n && (
+                <span className="bet-tab-prize">
+                  {t('results.pays')} <Money value={s.prizes} />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {current.bets.length === 0 ? (
+        <p className="muted">{t('results.noBetsOfType')}</p>
+      ) : (
+        <div className="table-scroll" role="tabpanel">
+          <table data-testid={`bets-${tab}`}>
+            <thead>
+              <tr>
+                <th>{t('results.bet')}</th>
+                <th className="num">{t('results.playsHeader')}</th>
+                <th className="money">{t('results.totalBet')}</th>
+                <th className="money">{t('results.prize')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {current.bets.map((bet) => {
+                const wins = BigInt(bet.prize) > 0n;
+                return (
+                  <tr key={bet.numbers.join('-')} className={wins ? 'hit' : undefined}>
+                    <td>
+                      <span className="top-number">
+                        <Balls numbers={bet.numbers} />
+                        {wins && <span className="label label-success">{t('results.wins')}</span>}
+                      </span>
+                    </td>
+                    <td className="num">{bet.lines}</td>
+                    <td className="money">
+                      <Money value={bet.stake} />
+                    </td>
+                    <td className="money">{wins ? <strong><Money value={bet.prize} /></strong> : <span className="muted">—</span>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * A6: enter the three results, see what they pay (winning tickets, total payout) and confirm.
  * Below, the numbers bet most in the draw (D86), so the admin sees where the money is.
@@ -206,6 +303,8 @@ export function Results({ drawId }: { drawId: string }) {
   const draw = useResource(() => api.get<{ draw: Draw }>(`/api/draws/${drawId}`), `${drawId}|${tick}`);
   const winners = useResource(() => api.get<Winners>(`/api/draws/${drawId}/winners`), `${drawId}|w|${tick}`);
   const exposure = useResource(() => api.get<{ numbers: NumberExposure[] }>(`/api/draws/${drawId}/numbers`), `${drawId}|n|${tick}`);
+  // Sales, prizes, profit or loss and bets by type for the results already entered (null before).
+  const saved = useResource(() => api.get<{ summary: PrizeSummary | null }>(`/api/draws/${drawId}/results/summary`), `${drawId}|s|${tick}`);
   const [values, setValues] = useState<[string, string, string]>(['', '', '']);
   const [preview, setPreview] = useState<PrizeSummary | null>(null);
   const [done, setDone] = useState<PrizeSummary | null>(null);
@@ -305,14 +404,26 @@ export function Results({ drawId }: { drawId: string }) {
           <p data-testid="preview-summary">
             {t('results.previewSummary', { winners: preview.winningTickets, tickets: preview.tickets })} <Money value={preview.totalPayout} />
           </p>
-          <button type="button" className="primary" onClick={() => void confirm()} disabled={busy} title={busy ? t('common.working') : undefined}>
-            {t('results.confirm')}
-          </button>{' '}
-          <button type="button" onClick={() => setPreview(null)}>
-            {t('common.cancel')}
-          </button>
+          <ProfitSummary summary={preview} />
+          <BetsByType key={preview.results.join('-')} summary={preview} />
+          <div className="confirm-actions">
+            <button type="button" className="primary" onClick={() => void confirm()} disabled={busy} title={busy ? t('common.working') : undefined}>
+              {t('results.confirm')}
+            </button>{' '}
+            <button type="button" onClick={() => setPreview(null)}>
+              {t('common.cancel')}
+            </button>
+          </div>
         </div>
       )}
+      {!preview && saved.data?.summary && (
+        <div className="card" data-testid="saved-summary">
+          <h2>{t('results.summaryTitle')}</h2>
+          <ProfitSummary summary={saved.data.summary} />
+          <BetsByType key={saved.data.summary.results.join('-')} summary={saved.data.summary} />
+        </div>
+      )}
+      <ErrorBox error={saved.error} />
       <ErrorBox error={error} />
       {exposure.data && <TopNumbers rows={exposure.data.numbers} results={preview?.results ?? d?.results ?? null} />}
       <ErrorBox error={exposure.error} />

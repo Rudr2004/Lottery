@@ -1,4 +1,4 @@
-import { BET_TYPES, DEFAULT_SETTINGS, potentialWinnings, sellLine, validateLine, type BetType, type ErrorCode, type PayoutTable, type PotentialWinnings } from '@lottery/rules-core';
+import { BET_TYPES, DEFAULT_SETTINGS, potentialWinnings, sellLine, validateLine, type BetLine, type BetType, type ErrorCode, type PayoutTable, type PotentialWinnings } from '@lottery/rules-core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiFailure, serverNow } from '../../api/client';
@@ -6,7 +6,7 @@ import type { Draw, Payouts, Potential, Ticket } from '../../api/types';
 import { Balls, BetTypeName, Countdown, ErrorBox, Loading, Money, Notice, PageHeader, urgency } from '../../components/common';
 import { PotentialText } from '../../components/TicketView';
 import { codeText, describeError } from '../../lib/errors';
-import { formatMoney, pesosInputToCentavos, sumMoney } from '../../lib/money';
+import { formatMoney, moneyUnitLabel, pesosInputToCentavos, sumMoney } from '../../lib/money';
 import { navigate } from '../../lib/router';
 import { formatDateTime, formatTime, localDate } from '../../lib/time';
 import { ballTone, digitsFor, limitNumbersInput, parseNumbers } from '../../lib/numbers';
@@ -65,6 +65,23 @@ function topMultiplier(table: PayoutTable, betType: BetType): bigint {
 
 const multiplierText = (m: bigint) => `×${Number(m).toLocaleString('en-US')}`;
 
+/** A valid line of the bet type with any numbers: the prizes depend only on the type and the stake. */
+function sampleLine(betType: BetType, stake: bigint): BetLine {
+  switch (betType) {
+    case 'SINGLE':
+      return { betType, numbers: [1], stake };
+    case 'PAIR':
+      return { betType, numbers: [1, 2], stake };
+    case 'TRIPLE':
+      return { betType, numbers: [1, 2, 3], stake };
+  }
+}
+
+/** Every prize of a play (1st/2nd/3rd, each pair of positions, …): the same rules-core figures as the ticket. */
+function playPotential(table: PayoutTable, betType: BetType, stake: bigint): Potential {
+  return toPotential(potentialWinnings(sellLine(sampleLine(betType, stake), table), DEFAULT_SETTINGS));
+}
+
 /**
  * What a play can win, while the seller types: each bet type's multiplier on this draw side by side
  * (the type the typed numbers make is highlighted), then, once there are numbers and an amount, the
@@ -74,7 +91,7 @@ function PrizePreview({ payouts, stakeText, typedBet }: { payouts: Payouts; stak
   const { t } = useTranslation();
   const entered = pesosInputToCentavos(stakeText);
   const table = payoutTable(payouts);
-  const estimate = typedBet && entered !== null && BigInt(entered) > 0n ? { stake: entered, multiplier: topMultiplier(table, typedBet) } : null;
+  const estimate = typedBet && entered !== null && BigInt(entered) > 0n ? { betType: typedBet, stake: entered, multiplier: topMultiplier(table, typedBet) } : null;
   return (
     <section className="prize-preview" aria-label={t('sell.prizesTitle')} data-testid="prize-preview">
       <p className="prize-preview-title">{t('sell.prizeMultipliers')}</p>
@@ -98,6 +115,9 @@ function PrizePreview({ payouts, stakeText, typedBet }: { payouts: Payouts; stak
           <small>
             {formatMoney(estimate.stake)} {multiplierText(estimate.multiplier)}
           </small>
+          <span className="prize-estimate-all potential" data-testid="prize-estimate-all">
+            <PotentialText potential={playPotential(table, estimate.betType, BigInt(estimate.stake))} />
+          </span>
         </p>
       ) : (
         <p className="prize-estimate-hint">{t('sell.estimateHint')}</p>
@@ -141,6 +161,15 @@ export function Sell() {
   const selectable = openDraws.filter((d) => !expired.has(d.id));
   const draw = selectable.find((d) => d.id === selectedId) ?? (selectable.length === 1 ? selectable[0] : undefined);
   const lines = allLines.filter((l) => l.drawId === draw?.id);
+  // C-11: the same lines on other open lotteries, sold together (one ticket per lottery).
+  const [alsoIds, setAlsoIds] = useState<readonly string[]>([]);
+  const alsoOptions = selectable.filter((d) => d.id !== draw?.id);
+  const also = alsoIds.filter((id) => alsoOptions.some((d) => d.id === id));
+  const toggleAlso = (id: string) => {
+    setAlsoIds(also.includes(id) ? also.filter((x) => x !== id) : [...also, id]);
+    idempotencyKey.current = crypto.randomUUID();
+    setSubmitError(undefined);
+  };
 
   const setLines = (next: Line[]) => {
     setLinesState(next);
@@ -184,8 +213,10 @@ export function Sell() {
         drawId: draw.id,
         idempotencyKey: idempotencyKey.current,
         lines: lines.map((l) => ({ betType: l.betType, numbers: l.numbers, stake: l.stake })),
+        ...(also.length > 0 ? { alsoDrawIds: also } : {}),
       });
       setLinesState([]);
+      setAlsoIds([]);
       idempotencyKey.current = crypto.randomUUID();
       navigate(`/tickets/${ticket.code}?print=1`); // the ticket page opens the print dialog
     } catch (error) {
@@ -304,8 +335,8 @@ export function Sell() {
                   />
                 </label>
                 <label>
-                  <span className="label-row">{t('sell.stake')}</span>
-                  <input ref={stakeInput} name="stake" inputMode="numeric" autoComplete="off" placeholder="RD$" value={stakeText} onChange={(e) => setStakeText(e.target.value)} />
+                  <span className="label-row">{t('sell.stake', { unit: moneyUnitLabel() })}</span>
+                  <input ref={stakeInput} name="stake" inputMode="numeric" autoComplete="off" placeholder={moneyUnitLabel()} value={stakeText} onChange={(e) => setStakeText(e.target.value)} />
                 </label>
                 <button type="submit">{t('sell.addLine')}</button>
                 {entryError && (
@@ -406,6 +437,22 @@ export function Sell() {
                 })}
               </ul>
             )}
+            {lines.length > 0 && alsoOptions.length > 0 && (
+              <fieldset className="also-play" data-testid="also-play">
+                <legend className="label-row">{t('group.alsoPlay')}</legend>
+                <div className="also-play-list">
+                  {alsoOptions.map((d) => (
+                    <label key={d.id} className="also-play-option">
+                      <input type="checkbox" checked={also.includes(d.id)} onChange={() => toggleAlso(d.id)} />
+                      <span>
+                        {d.lottery.name} · {formatTime(d.drawAt, i18n.language)}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <p className="hint">{t('group.alsoPlayHint')}</p>
+              </fieldset>
+            )}
             <div className="sell-bar">
               <div className="total-row">
                 <span className="total-label">{t('ticket.total')}</span>
@@ -413,6 +460,14 @@ export function Sell() {
                   {formatMoney(sumMoney(lines.map((l) => l.stake)))}
                 </span>
               </div>
+              {also.length > 0 && (
+                <div className="total-row" data-testid="sell-total-all">
+                  <span className="total-label">
+                    {t('group.totalAll')} ({t('group.soldOn', { count: also.length + 1 })})
+                  </span>
+                  <span className="money">{formatMoney(sumMoney(lines.map((l) => l.stake)) * BigInt(also.length + 1))}</span>
+                </div>
+              )}
               <ErrorBox error={submitError} />
               <button
                 type="button"

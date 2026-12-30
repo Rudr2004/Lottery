@@ -153,7 +153,9 @@ test('after a sale the print dialog opens with the 80 mm ticket: code, lines, to
   await expect(view.getByTestId('print-line-0')).toContainText('Quiniela');
   await expect(view.getByTestId('print-line-0')).toContainText('07');
   await expect(view.getByTestId('print-line-0')).toContainText('RD$18');
-  await expect(view.getByTestId('print-line-0')).toContainText('Posible premio: 1ra: RD$1,080');
+  // Every prize the line can win, printed at the sale: 1st, 2nd and 3rd for a quiniela.
+  await expect(view.getByTestId('print-line-0')).toContainText(/Posible premio:\s*1ra\s*RD\$1,080\s*2da\s*RD\$144\s*3ra\s*RD\$72/);
+  await expect(view.getByTestId('print-line-1')).toContainText(/1ra\+2da\s*RD\$5,000\s*1ra\+3ra\s*RD\$5,000\s*2da\+3ra\s*RD\$500/);
   await expect(view.getByTestId('print-line-1')).toContainText('12-34');
   await expect(view.getByTestId('print-line-2')).toContainText('Tripleta');
   await expect(view).toContainText('Sucursal Principal');
@@ -221,7 +223,7 @@ test('an English seller\'s ticket prints in English, also when a Spanish admin r
   await expect(view).toContainText('Branch');
   await expect(view).toContainText('Seller');
   await expect(view.getByTestId('print-line-0')).toContainText('Single');
-  await expect(view.getByTestId('print-line-0')).toContainText('Potential winnings: 1st: RD$600');
+  await expect(view.getByTestId('print-line-0')).toContainText(/Potential winnings:\s*1st\s*RD\$600\s*2nd\s*RD\$80\s*3rd\s*RD\$40/);
   await expect(view.getByTestId('print-total')).toHaveText('TotalRD$13');
   await savePdf(seller, 'ticket-en-original');
   await seller.context().close();

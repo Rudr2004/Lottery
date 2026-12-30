@@ -7,6 +7,7 @@ import { loginGuard, ticketCodeGuard, type RateLimits } from '../http/rate-limit
 import {
   betTypeParams,
   branchBody,
+  cancelBody,
   codeParams,
   drawBody,
   scheduleBody,
@@ -17,20 +18,25 @@ import {
   limitBody,
   loginBody,
   lotteryBody,
+  managerBody,
+  managerPatchBody,
   myTicketsQuery,
   parse,
   resultsBody,
   saleBody,
   sellerBody,
   sellerPatchBody,
+  teamQuery,
 } from '../http/schemas';
 import { login, logout, setLanguage } from '../services/auth';
-import { createBranch, createLottery, createSeller, listBranches, listLotteries, listSellers, setSellerActive } from '../services/directory';
+import { createBranch, createLottery, createManager, createSeller, listBranches, listLotteries, listManagers, listSellers, setManagerActive, updateSeller } from '../services/directory';
+import { cancelTicket } from '../services/cancel';
+import { teamOverview } from '../services/team';
 import { changeDrawStatus, createDraw, deleteDraw, drawsOpenForSale, getDraw, listDraws, sellerDraws, updateDraw, updateDrawSchedule } from '../services/draws';
 import { limitUsage, setDefaultLimit, setKeyLimit, setTotalLimit } from '../services/limits';
 import { payTicket } from '../services/payment';
-import { drawNumberExposure, drawReport, drawWinners } from '../services/report';
-import { enterResults, previewResults } from '../services/results';
+import { drawNumberExposure, drawReport, drawWatch, drawWinners } from '../services/report';
+import { enterResults, previewResults, resultsSummary } from '../services/results';
 import { sellTicket } from '../services/sale';
 import { printTicket, ticketPrints } from '../services/prints';
 import { sellerTickets, ticketByCode } from '../services/tickets';
@@ -45,7 +51,11 @@ export interface RouteDeps {
 
 const ADMIN = requireRole('ADMIN');
 const SELLER = requireRole('SELLER');
-const ANY_USER = requireRole('ADMIN', 'SELLER');
+const MANAGER = requireRole('MANAGER');
+/** Any signed-in user, for their own session. */
+const ANY_USER = requireRole('ADMIN', 'SELLER', 'MANAGER');
+/** Who looks tickets up and pays them: an admin or a seller (managers only view and cancel). */
+const DESK = requireRole('ADMIN', 'SELLER');
 
 /**
  * Every endpoint, with the roles allowed to call it (the permission matrix). The server enforces
@@ -93,8 +103,16 @@ export function registerRoutes(app: FastifyInstance, { db, settings, cookieSecur
   });
   app.patch('/api/sellers/:id', { preHandler: ADMIN }, async (request) => {
     const { id } = parse(idParams, request.params);
-    const { active } = parse(sellerPatchBody, request.body);
-    return { seller: await setSellerActive(db, id, active) };
+    return { seller: await updateSeller(db, id, parse(sellerPatchBody, request.body)) };
+  });
+  app.get('/api/managers', { preHandler: ADMIN }, async () => ({ managers: await listManagers(db) }));
+  app.post('/api/managers', { preHandler: ADMIN }, async (request, reply) => {
+    return reply.code(201).send({ manager: await createManager(db, parse(managerBody, request.body)) });
+  });
+  app.patch('/api/managers/:id', { preHandler: ADMIN }, async (request) => {
+    const { id } = parse(idParams, request.params);
+    const { active } = parse(managerPatchBody, request.body);
+    return { manager: await setManagerActive(db, id, active) };
   });
 
   // --- Draws (A2) ---------------------------------------------------------------------------------
@@ -166,6 +184,11 @@ export function registerRoutes(app: FastifyInstance, { db, settings, cookieSecur
     const { results } = parse(resultsBody, request.body);
     return enterResults(db, id, results, settings);
   });
+  // Sales, prizes, profit or loss and bets by type for the results already entered (null before).
+  app.get('/api/draws/:id/results/summary', { preHandler: ADMIN }, async (request) => {
+    const { id } = parse(idParams, request.params);
+    return { summary: await resultsSummary(db, id, settings) };
+  });
   app.get('/api/draws/:id/winners', { preHandler: ADMIN }, async (request) => {
     const { id } = parse(idParams, request.params);
     return drawWinners(db, id, settings);
@@ -174,6 +197,11 @@ export function registerRoutes(app: FastifyInstance, { db, settings, cookieSecur
   app.get('/api/draws/:id/numbers', { preHandler: ADMIN }, async (request) => {
     const { id } = parse(idParams, request.params);
     return drawNumberExposure(db, id);
+  });
+  // D88: the owner's live watch screen, every number and combination across all shops.
+  app.get('/api/draws/:id/watch', { preHandler: ADMIN }, async (request) => {
+    const { id } = parse(idParams, request.params);
+    return drawWatch(db, id, settings);
   });
   app.get('/api/draws/:id/report', { preHandler: ADMIN }, async (request) => {
     const { id } = parse(idParams, request.params);
@@ -184,8 +212,8 @@ export function registerRoutes(app: FastifyInstance, { db, settings, cookieSecur
   app.get('/api/sell/draws', { preHandler: SELLER }, () => drawsOpenForSale(db));
   app.post('/api/tickets', { preHandler: SELLER }, async (request, reply) => {
     const body = parse(saleBody, request.body);
-    const { ticket, replayed } = await sellTicket(db, currentUser(request), body, settings);
-    return reply.code(replayed ? 200 : 201).send({ ticket, replayed });
+    const { ticket, tickets, replayed } = await sellTicket(db, currentUser(request), body, settings);
+    return reply.code(replayed ? 200 : 201).send({ ticket, tickets, replayed });
   });
   app.get('/api/my/draws', { preHandler: SELLER }, async (request) => ({ draws: await sellerDraws(db, currentUser(request).id) }));
   app.get('/api/my/tickets', { preHandler: SELLER }, async (request) => {
@@ -198,14 +226,14 @@ export function registerRoutes(app: FastifyInstance, { db, settings, cookieSecur
     const { code } = parse(codeParams, request.params);
     return { ticket: await guardTicketCode(request, () => ticketByCode(db, code, settings)) };
   });
-  app.post('/api/tickets/:code/pay', { preHandler: ANY_USER }, async (request) => {
+  app.post('/api/tickets/:code/pay', { preHandler: DESK }, async (request) => {
     const { code } = parse(codeParams, request.params);
     return { ticket: await guardTicketCode(request, () => payTicket(db, currentUser(request), code, settings)) };
   });
 
   // --- Tickets: print and reprint (Phase 6) -------------------------------------------------------
   // The ticket's own seller or an admin; the first print is the original, every later one a copy.
-  app.post('/api/tickets/:code/print', { preHandler: ANY_USER }, async (request) => {
+  app.post('/api/tickets/:code/print', { preHandler: DESK }, async (request) => {
     const { code } = parse(codeParams, request.params);
     const printed = await guardTicketCode(request, () => printTicket(db, currentUser(request), code, settings));
     return { ...printed, business: { name: businessName } };
@@ -213,5 +241,18 @@ export function registerRoutes(app: FastifyInstance, { db, settings, cookieSecur
   app.get('/api/tickets/:code/prints', { preHandler: ADMIN }, async (request) => {
     const { code } = parse(codeParams, request.params);
     return guardTicketCode(request, () => ticketPrints(db, code, settings));
+  });
+
+  // --- Cancel a ticket (C-10) and the manager's team (C-12) ---------------------------------------
+  // A seller: their own ticket, within 10 minutes. A manager: their team's. An admin: any. Only while
+  // the draw is still selling, never once paid; the stake goes back to the limits.
+  app.post('/api/tickets/:code/cancel', { preHandler: ANY_USER }, async (request) => {
+    const { code } = parse(codeParams, request.params);
+    const body = parse(cancelBody, request.body ?? undefined);
+    return { ticket: await guardTicketCode(request, () => cancelTicket(db, currentUser(request), code, body?.reason || null, settings)) };
+  });
+  app.get('/api/team', { preHandler: MANAGER }, async (request) => {
+    const { drawId } = parse(teamQuery, request.query);
+    return teamOverview(db, currentUser(request), drawId, settings);
   });
 }

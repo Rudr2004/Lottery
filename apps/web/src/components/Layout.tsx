@@ -17,6 +17,12 @@ const ICONS: Record<string, ReactNode> = {
     </>
   ),
   '/admin/report': <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  '/admin/watch': (
+    <>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
   '/admin/tickets': (
     <>
       <circle cx="11" cy="11" r="7" />
@@ -35,6 +41,20 @@ const ICONS: Record<string, ReactNode> = {
     <>
       <circle cx="9" cy="8" r="3.5" />
       <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.8 3.5 6" />
+    </>
+  ),
+  '/admin/managers': (
+    <>
+      <circle cx="12" cy="7" r="3.5" />
+      <path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7M12 14l-1.5 3 1.5 4 1.5-4z" />
+    </>
+  ),
+  '/team': (
+    <>
+      <circle cx="12" cy="7" r="3" />
+      <circle cx="5" cy="10" r="2.2" />
+      <circle cx="19" cy="10" r="2.2" />
+      <path d="M7 20c0-2.8 2.2-5 5-5s5 2.2 5 5M1.5 19c0-2 1.6-3.6 3.5-3.6M22.5 19c0-2-1.6-3.6-3.5-3.6" />
     </>
   ),
   '/sell': (
@@ -90,20 +110,24 @@ export function Layout({ children }: { children: ReactNode }) {
     user.role === 'ADMIN'
       ? [
           ['/admin/draws', t('nav.draws')],
+          ['/admin/watch', t('nav.watch')],
           ['/admin/report', t('nav.report')],
           ['/admin/tickets', t('nav.ticketLookup')],
           ['/admin/lotteries', t('nav.lotteries')],
           ['/admin/branches', t('nav.branches')],
           ['/admin/sellers', t('nav.sellers')],
+          ['/admin/managers', t('nav.managers')],
         ]
-      : [
+      : user.role === 'MANAGER'
+        ? [['/team', t('nav.team')]]
+        : [
           ['/sell', t('nav.sell')],
           ['/my-sales', t('nav.mySales')],
           ['/pay', t('nav.pay')],
         ];
 
   // A ticket page belongs to the section it is reached from: lookup for admins, Sell for sellers.
-  const ticketHome = user.role === 'ADMIN' ? '/admin/tickets' : '/sell';
+  const ticketHome = user.role === 'ADMIN' ? '/admin/tickets' : user.role === 'MANAGER' ? '/team' : '/sell';
   return (
     <div className="shell">
       <header className="sidebar">

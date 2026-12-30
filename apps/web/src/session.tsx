@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useTranslation } from 'react-i18next';
 import { api, setUnauthenticatedHandler } from './api/client';
 import type { Language, User } from './api/types';
+import { setMoneyUnit } from './lib/money';
 
 interface Session {
   /** undefined while the first /api/me is in flight; null when logged out. */
@@ -31,8 +32,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setUnauthenticatedHandler(() => setUser(null));
-    api.get<{ business?: { name?: string } }>('/api/health').then(
-      (health) => setBusinessName(health.business?.name ?? null),
+    api.get<{ business?: { name?: string; unit?: string } }>('/api/health').then(
+      (health) => {
+        // MONEY_UNIT: amounts in points instead of pesos, everywhere (screens and prints).
+        setMoneyUnit(health.business?.unit === 'POINTS' ? 'POINTS' : 'PESOS');
+        setBusinessName(health.business?.name ?? null);
+      },
       () => setBusinessName(null),
     );
     api.get<{ user: User }>('/api/me').then(

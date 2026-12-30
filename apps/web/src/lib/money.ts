@@ -17,6 +17,20 @@ export function signedCentavos(value: string): bigint {
   return value.startsWith('-') ? -centavos(value.slice(1)) : centavos(value);
 }
 
+export type MoneyUnit = 'PESOS' | 'POINTS';
+let unit: MoneyUnit = 'PESOS';
+
+/** MONEY_UNIT from the server: pesos ("RD$1,300") or points ("1,300 pts"). Set once the session loads. */
+export function setMoneyUnit(next: MoneyUnit): void {
+  unit = next;
+}
+
+/** The short unit label for input fields and axes: "RD$" or "pts". */
+export const moneyUnitLabel = (): string => (unit === 'POINTS' ? 'pts' : 'RD$');
+
+/** An already formatted number with the unit: "RD$1,300" or "1,300 pts". */
+export const withUnit = (amount: string): string => (unit === 'POINTS' ? `${amount} pts` : `RD$${amount}`);
+
 function groupThousands(digits: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
@@ -31,13 +45,13 @@ export function formatMoney(value: string | bigint): string {
   const abs = negative ? -amount : amount;
   const pesos = groupThousands((abs / 100n).toString());
   const cents = abs % 100n;
-  const text = cents === 0n ? `RD$${pesos}` : `RD$${pesos}.${cents.toString().padStart(2, '0')}`;
+  const text = withUnit(cents === 0n ? pesos : `${pesos}.${cents.toString().padStart(2, '0')}`);
   return negative ? `-${text}` : text;
 }
 
 /** A whole-peso amount typed by a person ("5", "1,000", "RD$20") → centavo string, or null if invalid or < 1. */
 export function pesosInputToCentavos(input: string): string | null {
-  const cleaned = input.trim().replace(/^RD\$/i, '').replace(/,/g, '').trim();
+  const cleaned = input.trim().replace(/^RD\$/i, '').replace(/\s*pts$/i, '').replace(/,/g, '').trim();
   if (!DIGITS.test(cleaned)) return null;
   const pesos = BigInt(cleaned);
   if (pesos < 1n) return null;

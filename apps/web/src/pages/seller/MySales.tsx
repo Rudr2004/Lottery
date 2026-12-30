@@ -47,6 +47,9 @@ export function MySales() {
               { label: t('mySales.totals', { count: tickets.data.totals.tickets }) },
               { label: t('mySales.sold'), value: <Money value={tickets.data.totals.totalStake} /> },
               { label: t('mySales.prizes'), value: <Money value={tickets.data.totals.totalPrize} /> },
+              // Commission and cancellations only when there are any, so the usual view stays as it was.
+              ...(tickets.data.totals.totalCommission !== '0' ? [{ label: t('mySales.commission'), value: <Money value={tickets.data.totals.totalCommission} /> }] : []),
+              ...(tickets.data.totals.cancelled > 0 ? [{ label: t('mySales.cancelledCount', { count: tickets.data.totals.cancelled }) }] : []),
             ]}
           />
           {tickets.data.tickets.length === 0 ? (
@@ -69,7 +72,7 @@ export function MySales() {
             </thead>
             <tbody>
               {tickets.data.tickets.map((ticket) => (
-                <tr key={ticket.id}>
+                <tr key={ticket.id} className={ticket.cancellation ? 'row-cancelled' : undefined}>
                   <td>
                     <Link to={`/tickets/${ticket.code}`} className="code-link">
                       {ticket.code}
@@ -82,7 +85,15 @@ export function MySales() {
                     <Money value={ticket.totalStake} />
                   </td>
                   <td className="num">{ticket.prize === null ? '—' : <Money value={ticket.prize} />}</td>
-                  <td>{ticket.payment ? t('ticket.paid') : <Status status={ticket.draw.status} />}</td>
+                  <td>
+                    {ticket.cancellation ? (
+                      <span className="status status-cancelled">{t('cancel.cancelled')}</span>
+                    ) : ticket.payment ? (
+                      t('ticket.paid')
+                    ) : (
+                      <Status status={ticket.draw.status} />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

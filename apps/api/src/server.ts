@@ -12,7 +12,7 @@ async function main(): Promise<void> {
     console.log(ran.length ? `Migrations applied: ${ran.join(', ')}` : 'Database schema is up to date.');
   }
   const db = createDb(pool);
-  const app = buildApp({ db, logger: true, cookieSecure: config.cookieSecure, trustProxy: config.trustProxy, businessName: config.businessName });
+  const app = buildApp({ db, logger: true, cookieSecure: config.cookieSecure, trustProxy: config.trustProxy, businessName: config.businessName, moneyUnit: config.moneyUnit });
   app.addHook('onClose', () => db.destroy());
   await app.listen({ host: config.host, port: config.port });
 }

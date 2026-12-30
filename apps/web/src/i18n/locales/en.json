@@ -41,7 +41,10 @@
     "ALREADY_EXISTS": "A record with that name or code already exists.",
     "INTERNAL_ERROR": "An unexpected error occurred. Please try again.",
     "AUTH_RATE_LIMITED": "Too many failed attempts. Wait {{retryAfterSeconds}} seconds and try again.",
-    "RATE_LIMITED": "Too many ticket lookups. Wait {{retryAfterSeconds}} seconds."
+    "RATE_LIMITED": "Too many ticket lookups. Wait {{retryAfterSeconds}} seconds.",
+    "CANCEL_WINDOW_PASSED": "More than 10 minutes have passed since the sale: only a manager or an administrator can cancel it now.",
+    "ALREADY_CANCELLED": "This ticket was already cancelled.",
+    "TICKET_CANCELLED": "This ticket was cancelled: it does not pay."
   },
   "common": {
     "loading": "Loading…",
@@ -71,11 +74,13 @@
   },
   "role": {
     "ADMIN": "Administrator",
-    "SELLER": "Seller"
+    "SELLER": "Seller",
+    "MANAGER": "Manager"
   },
   "nav": {
     "label": "Main menu",
     "draws": "Draws",
+    "watch": "Live watch",
     "report": "Report",
     "ticketLookup": "Ticket lookup",
     "lotteries": "Lotteries",
@@ -84,7 +89,33 @@
     "sell": "Sell",
     "mySales": "My sales",
     "pay": "Pay",
-    "logout": "Log out"
+    "logout": "Log out",
+    "managers": "Managers",
+    "team": "My team",
+    "teamTickets": "Ticket lookup"
+  },
+  "watch": {
+    "title": "Live watch",
+    "draw": "Draw",
+    "noDraws": "No draw is open or waiting for results right now.",
+    "tickets": "Tickets",
+    "status": "Status",
+    "closesIn": "closes in",
+    "live": "Live",
+    "paused": "Not updating (draw closed)",
+    "updated": "updated {{time}}",
+    "numbersTitle": "Bet on each number (singles, all shops)",
+    "legendLow": "Less",
+    "legendHigh": "More",
+    "playsCount_one": "{{count}} play",
+    "playsCount_other": "{{count}} plays",
+    "pairsTitle": "Pairs, most bet first",
+    "triplesTitle": "Triples, most bet first",
+    "combosCount_one": "{{count}} combination",
+    "combosCount_other": "{{count}} combinations",
+    "noCombos": "None sold yet.",
+    "combination": "Combination",
+    "paysIfHit": "Pays if it hits"
   },
   "login": {
     "title": "Log in",
@@ -117,8 +148,7 @@
     "potentialSingle": "1st: {{first}} · 2nd: {{second}} · 3rd: {{third}}",
     "potentialPair": "1st+2nd: {{firstSecond}} · 1st+3rd: {{firstThird}} · 2nd+3rd: {{secondThird}}",
     "potentialTriple": "All three: {{all}}",
-    "potentialTriple2of3": "All three: {{all}} · Two of three: {{twoOfThree}}",
-    "printEstimate": "×{{multiplier}} · Estimated earning: {{amount}}"
+    "potentialTriple2of3": "All three: {{all}} · Two of three: {{twoOfThree}}"
   },
   "sell": {
     "prizesTitle": "Prizes if it wins",
@@ -137,7 +167,7 @@
     "numbers": "Numbers",
     "numbersHint": "Up to 3 · {{min}}–{{max}}",
     "numbersPlaceholder": "E.g. 27 · 12-34 · 1-2-3",
-    "stake": "Stake (RD$)",
+    "stake": "Stake ({{unit}})",
     "addLine": "Add line",
     "entryHint": "1 number = single, 2 = pair, 3 = triple. Separate with space or dash. Enter adds the line.",
     "noLines": "No lines yet.",
@@ -167,7 +197,10 @@
     "totals": "Tickets: {{count}}",
     "sold": "Sold",
     "prizes": "Prizes",
-    "noTickets": "You have not sold tickets in this draw yet."
+    "noTickets": "You have not sold tickets in this draw yet.",
+    "commission": "Commission",
+    "cancelledCount_one": "{{count}} cancelled",
+    "cancelledCount_other": "{{count}} cancelled"
   },
   "pay": {
     "title": "Pay prize",
@@ -247,7 +280,7 @@
     "saved": "Limit saved.",
     "drawTotal": "Draw total",
     "available": "Available",
-    "newLimit": "New limit (RD$)",
+    "newLimit": "New limit ({{unit}})",
     "defaults": "Limits by bet type",
     "defaultsHint": "Apply to every number or combination without its own limit.",
     "override": "Limit for one number",
@@ -283,6 +316,20 @@
     "totalBet": "Total bet",
     "betBy": "Bet on",
     "srNo": "Sr. No.",
+    "totalSales": "Total sales",
+    "totalPrizes": "Total prizes",
+    "profit": "Profit",
+    "loss": "Loss",
+    "summaryTitle": "Result summary",
+    "betsByType": "All bets by type",
+    "betsCount_one": "{{count}} bet",
+    "betsCount_other": "{{count}} bets",
+    "pays": "Pays",
+    "noBetsOfType": "No bets of this type.",
+    "bet": "Bet",
+    "playsHeader": "Plays",
+    "prize": "Prize",
+    "wins": "Wins",
     "search": "Search number",
     "searchPlaceholder": "e.g. 12",
     "allTypes": "All types",
@@ -323,7 +370,8 @@
     "branch": "Branch",
     "total": "Total",
     "totalsAgree": "Seller and branch totals agree.",
-    "totalsDisagree": "Seller and branch totals do not agree!"
+    "totalsDisagree": "Seller and branch totals do not agree!",
+    "commission": "Commission"
   },
   "lotteries": {
     "title": "Lotteries",
@@ -345,7 +393,12 @@
     "active": "Active",
     "inactive": "Inactive",
     "activate": "Activate",
-    "deactivate": "Deactivate"
+    "deactivate": "Deactivate",
+    "commission": "Commission",
+    "commissionHint": "Percentage of each sale the seller earns (new sales only).",
+    "manager": "Manager",
+    "noManager": "No manager",
+    "commissionSaved": "Commission updated."
   },
   "print": {
     "copy": "COPY",
@@ -399,5 +452,47 @@
     "closeBeforeOpen": "Sales must close after they open.",
     "drawBeforeClose": "The draw can't be before sales close.",
     "clock": "Santo Domingo time"
+  },
+  "managers": {
+    "title": "Managers",
+    "hint": "A manager is in charge of a group of sellers: sees their sales and can cancel their tickets. Assign sellers on the Sellers screen.",
+    "sellers_one": "{{count}} seller",
+    "sellers_other": "{{count}} sellers",
+    "none": "No managers yet."
+  },
+  "team": {
+    "title": "My team",
+    "draw": "Draw",
+    "noDraws": "There are no draws yet.",
+    "noSellers": "No sellers are assigned to you yet. Ask the administrator.",
+    "seller": "Seller",
+    "tickets": "Tickets",
+    "sales": "Sales",
+    "commission": "Commission",
+    "prizes": "Prizes",
+    "cancelled": "Cancelled",
+    "ticketsTitle": "Tickets of the team",
+    "noTickets": "Your team has not sold tickets in this draw.",
+    "total": "Total"
+  },
+  "cancel": {
+    "button": "Cancel ticket",
+    "title": "Cancel this ticket?",
+    "body": "The ticket will be void: it will not count as a sale and will never pay. This cannot be undone.",
+    "reason": "Reason (optional)",
+    "confirm": "Yes, cancel it",
+    "keep": "Keep the ticket",
+    "done": "Ticket cancelled.",
+    "cancelled": "Cancelled",
+    "banner": "Cancelled by {{name}} on {{at}}",
+    "sellerWindow": "You can cancel your own ticket up to 10 minutes after the sale, while the draw is open."
+  },
+  "group": {
+    "title": "Also played on",
+    "alsoPlay": "Also play on",
+    "alsoPlayHint": "The same numbers on other open lotteries: one ticket per lottery, sold together.",
+    "soldOn_one": "Sold on {{count}} lottery",
+    "soldOn_other": "Sold on {{count}} lotteries",
+    "totalAll": "Total for all lotteries"
   }
 }

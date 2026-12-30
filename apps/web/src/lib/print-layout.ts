@@ -26,21 +26,39 @@ export interface PrintLine {
   readonly bet: string;
   readonly numbers: string;
   readonly stake: string;
-  /** This line's multiplier and estimated earning, e.g. "×60 · Ganancia estimada: RD$1,080". */
-  readonly potential: string;
+  /** Caption over the prizes: "Posible premio" / "Potential winnings". */
+  readonly prizesLabel: string;
+  /**
+   * Every amount this line can win, printed at the sale so the customer knows before the draw:
+   * quiniela if the number comes out 1st, 2nd or 3rd; palé for each pair of positions; tripleta all
+   * three (and two of three when the draw pays it).
+   */
+  readonly prizes: readonly (readonly [label: string, amount: string])[];
 }
 
-/**
- * The line's headline prize, the same one the sell screen shows: quiniela's 1st position (its `max`
- * adds positions only a repeated number can pay), palé's best pair, tripleta's all three; and the
- * multiplier it comes from (prize ÷ stake: every prize is stake × a whole multiplier).
- */
-function estimateText(t: TFunction, line: TicketLine): string {
+function linePrizes(t: TFunction, line: TicketLine): PrintLine['prizes'] {
   const p = line.potential;
-  const top = BigInt(p.betType === 'SINGLE' ? p.first : p.max);
-  const stake = BigInt(line.stake);
-  const multiplier = stake > 0n ? top / stake : 0n;
-  return t('ticket.printEstimate', { multiplier: Number(multiplier).toLocaleString('en-US'), amount: formatMoney(top.toString()) });
+  switch (p.betType) {
+    case 'SINGLE':
+      return [
+        [t('payout.first'), formatMoney(p.first)],
+        [t('payout.second'), formatMoney(p.second)],
+        [t('payout.third'), formatMoney(p.third)],
+      ];
+    case 'PAIR':
+      return [
+        [t('payout.firstSecond'), formatMoney(p.firstSecond)],
+        [t('payout.firstThird'), formatMoney(p.firstThird)],
+        [t('payout.secondThird'), formatMoney(p.secondThird)],
+      ];
+    case 'TRIPLE':
+      return p.twoOfThree === null
+        ? [[t('payout.all'), formatMoney(p.all)]]
+        : [
+            [t('payout.all'), formatMoney(p.all)],
+            [t('payout.twoOfThree'), formatMoney(p.twoOfThree)],
+          ];
+  }
 }
 
 /** `t` must be fixed to `data.ticket.language` (i18n.getFixedT). */
@@ -63,7 +81,8 @@ export function buildPrintLayout(data: PrintResponse, t: TFunction): PrintLayout
       bet: t(`bet.${line.betType}`),
       numbers: formatBetNumbers(line.numbers),
       stake: formatMoney(line.stake),
-      potential: estimateText(t, line),
+      prizesLabel: t('ticket.potential'),
+      prizes: linePrizes(t, line),
     })),
     total: [t('ticket.total'), formatMoney(ticket.totalStake)],
     codeLabel: t('ticket.code'),

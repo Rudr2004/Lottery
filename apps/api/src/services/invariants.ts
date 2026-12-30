@@ -64,8 +64,16 @@ async function check(trx: Kysely<Database>, settings: RulesSettings): Promise<In
   }
 
   // ---- Invariant 1: consumed ≤ limit, and consumed = what the tickets actually staked. --------
+  // A cancelled ticket (C-10) gave its stake back: only standing tickets count against limits.
   const stakedByKey = new Map<string, bigint>(); // `${drawId}|${keyId}`
   for (const t of tickets) {
+    if (t.cancelled_at) {
+      for (const line of linesByTicket.get(t.id) ?? []) {
+        const keyId = limitKey(line.bet_type, line.numbers).id;
+        if (keyId !== line.limit_key_id) fail(1, `ticket ${t.code} line ${line.line_index}: stored key ${line.limit_key_id}, rules-core key ${keyId}`);
+      }
+      continue;
+    }
     for (const line of linesByTicket.get(t.id) ?? []) {
       const keyId = limitKey(line.bet_type, line.numbers).id;
       if (keyId !== line.limit_key_id) fail(1, `ticket ${t.code} line ${line.line_index}: stored key ${line.limit_key_id}, rules-core key ${keyId}`);
@@ -92,7 +100,7 @@ async function check(trx: Kysely<Database>, settings: RulesSettings): Promise<In
       fail(1, `draw ${d.id}: no draw total counter`);
       continue;
     }
-    const staked = (ticketsByDraw.get(d.id) ?? []).reduce((sum, t) => sum + t.total_stake, 0n);
+    const staked = (ticketsByDraw.get(d.id) ?? []).reduce((sum, t) => sum + (t.cancelled_at ? 0n : t.total_stake), 0n);
     if (total.consumed > total.limit_amount) fail(1, `draw ${d.id}: total consumed ${total.consumed} > limit ${total.limit_amount}`);
     if (total.consumed !== staked) fail(1, `draw ${d.id}: total consumed ${total.consumed} but tickets staked ${staked}`);
   }
@@ -107,6 +115,7 @@ async function check(trx: Kysely<Database>, settings: RulesSettings): Promise<In
     if (t.sold_at >= d.cutoff_at) fail(2, `ticket ${t.code}: sold_at ${t.sold_at.toISOString()} ≥ cutoff ${d.cutoff_at.toISOString()}`);
     if (t.sold_at < d.open_at) fail(2, `ticket ${t.code}: sold_at ${t.sold_at.toISOString()} < open_at ${d.open_at.toISOString()}`);
     if (d.closed_at !== null && t.sold_at >= d.closed_at) fail(2, `ticket ${t.code}: sold_at ${t.sold_at.toISOString()} ≥ closed_at ${d.closed_at.toISOString()}`);
+    if (t.cancelled_at !== null && (t.cancelled_at < t.sold_at || t.cancelled_at >= d.cutoff_at)) fail(2, `ticket ${t.code}: cancelled at ${t.cancelled_at.toISOString()} outside its draw's sales window`);
   }
 
   // ---- Invariant 3: tickets are whole (lines 0..n-1, total = Σ stakes), one per idempotency key.
@@ -139,11 +148,12 @@ async function check(trx: Kysely<Database>, settings: RulesSettings): Promise<In
       continue;
     }
     const sold = own.map((l) => soldLineFromRow(l));
+    const cancelled = t.cancelled_at !== null; // a cancelled ticket wins nothing (C-10)
     own.forEach((l, i) => {
-      const expected = linePrize(sold[i]!, results, settings);
+      const expected = cancelled ? 0n : linePrize(sold[i]!, results, settings);
       if (l.prize !== expected) fail(4, `ticket ${t.code} line ${l.line_index}: stored prize ${String(l.prize)} ≠ ${expected} for results ${results.join('-')}`);
     });
-    const expected = ticketPrize(sold, results, settings);
+    const expected = cancelled ? 0n : ticketPrize(sold, results, settings);
     if (t.prize !== expected) fail(4, `ticket ${t.code}: stored prize ${String(t.prize)} ≠ ${expected} for results ${results.join('-')}`);
     if (t.prize !== null && t.prize < 0n) fail(4, `ticket ${t.code}: negative prize ${t.prize}`);
   }
@@ -181,7 +191,7 @@ async function check(trx: Kysely<Database>, settings: RulesSettings): Promise<In
   }
   const show = (v: unknown) => JSON.stringify(v, (_k, x: unknown) => (typeof x === 'bigint' ? x.toString() : x));
   for (const d of draws) {
-    const own = ticketsByDraw.get(d.id) ?? [];
+    const own = (ticketsByDraw.get(d.id) ?? []).filter((t) => t.cancelled_at === null);
     const sales = own.reduce((s, t) => s + t.total_stake, 0n);
     const prizes = own.reduce((s, t) => s + (t.prize ?? 0n), 0n);
     const raw = { tickets: own.length, sales, prizes, prizesPaid: own.reduce((s, t) => s + (t.paid_at ? (t.prize ?? 0n) : 0n), 0n), net: sales - prizes };

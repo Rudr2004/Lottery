@@ -36,6 +36,12 @@ export interface TicketView {
   readonly language: 'es' | 'en';
   /** Whether the original has been printed (the next print is then a copy). */
   readonly printed: boolean;
+  /** The seller's commission on this ticket, fixed at the sale. */
+  readonly commission: bigint;
+  /** C-10: when, by whom and why it was cancelled; null while it stands. */
+  readonly cancellation: { readonly at: Date; readonly by: { readonly id: string; readonly displayName: string }; readonly reason: string | null } | null;
+  /** C-11: sold together with tickets on other draws: every ticket of the group (this one included), in sale order. */
+  readonly group: { readonly id: string; readonly tickets: readonly { readonly code: string; readonly lotteryName: string; readonly drawAt: Date }[] } | null;
 }
 
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -61,6 +67,7 @@ function ticketQuery(db: Kysely<Database>) {
     .innerJoin('branch as b', 'b.id', 't.branch_id')
     .innerJoin('app_user as s', 's.id', 't.seller_id')
     .leftJoin('app_user as p', 'p.id', 't.paid_by')
+    .leftJoin('app_user as c', 'c.id', 't.cancelled_by')
     .select([
       't.id',
       't.code',
@@ -70,6 +77,12 @@ function ticketQuery(db: Kysely<Database>) {
       't.paid_at',
       't.paid_by',
       't.language',
+      't.commission',
+      't.group_id',
+      't.cancelled_at',
+      't.cancelled_by',
+      't.cancel_reason',
+      'c.display_name as cancelled_by_name',
       'p.display_name as paid_by_name',
       'd.id as draw_id',
       'd.status as draw_status',
@@ -100,6 +113,25 @@ export async function ticketViews(db: Kysely<Database>, ids: readonly string[], 
     list.push({ lineIndex: line.line_index, betType: line.bet_type, numbers: line.numbers, stake: line.stake, potential: potentialWinnings(sold, settings), prize: line.prize });
     linesByTicket.set(line.ticket_id, list);
   }
+  // Every ticket of the groups these tickets belong to (several lotteries sold together).
+  const groupIds = [...new Set(rows.flatMap((r) => (r.group_id ? [r.group_id] : [])))];
+  const groupRows = groupIds.length
+    ? await db
+        .selectFrom('ticket as t')
+        .innerJoin('draw as d', 'd.id', 't.draw_id')
+        .innerJoin('lottery as l', 'l.id', 'd.lottery_id')
+        .select(['t.code', 't.group_id', 'l.name as lottery_name', 'd.draw_at'])
+        .where('t.group_id', 'in', groupIds)
+        .orderBy('d.draw_at')
+        .orderBy('t.code')
+        .execute()
+    : [];
+  const groups = new Map<string, { code: string; lotteryName: string; drawAt: Date }[]>();
+  for (const g of groupRows) {
+    const list = groups.get(g.group_id!) ?? [];
+    list.push({ code: g.code, lotteryName: g.lottery_name, drawAt: g.draw_at });
+    groups.set(g.group_id!, list);
+  }
   const byId = new Map(
     rows.map((r) => [
       r.id,
@@ -116,6 +148,9 @@ export async function ticketViews(db: Kysely<Database>, ids: readonly string[], 
         lines: linesByTicket.get(r.id) ?? [],
         language: r.language,
         printed: r.printed === true, // pg returns a boolean for EXISTS
+        commission: r.commission,
+        cancellation: r.cancelled_at && r.cancelled_by ? { at: r.cancelled_at, by: { id: r.cancelled_by, displayName: r.cancelled_by_name ?? '' }, reason: r.cancel_reason } : null,
+        group: r.group_id ? { id: r.group_id, tickets: groups.get(r.group_id) ?? [] } : null,
       } satisfies TicketView,
     ]),
   );
@@ -138,9 +173,12 @@ export async function ticketByCode(db: Kysely<Database>, rawCode: string, settin
 export async function sellerTickets(db: Kysely<Database>, sellerId: string, drawId: string, settings: RulesSettings) {
   const rows = await db.selectFrom('ticket').select('id').where('seller_id', '=', sellerId).where('draw_id', '=', drawId).orderBy('sold_at', 'desc').execute();
   const tickets = await ticketViews(db, rows.map((r) => r.id), settings);
-  const totalStake = tickets.reduce((sum, t) => sum + t.totalStake, 0n);
-  const totalPrize = tickets.reduce((sum, t) => sum + (t.prize ?? 0n), 0n);
-  return { tickets, totals: { tickets: tickets.length, totalStake, totalPrize } };
+  // Cancelled tickets stay listed (marked) but count for nothing.
+  const live = tickets.filter((t) => !t.cancellation);
+  const totalStake = live.reduce((sum, t) => sum + t.totalStake, 0n);
+  const totalPrize = live.reduce((sum, t) => sum + (t.prize ?? 0n), 0n);
+  const totalCommission = live.reduce((sum, t) => sum + t.commission, 0n);
+  return { tickets, totals: { tickets: live.length, totalStake, totalPrize, totalCommission, cancelled: tickets.length - live.length } };
 }
 
 export function generateTicketCode(randomIndex: (max: number) => number): string {

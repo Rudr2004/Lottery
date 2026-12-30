@@ -28,6 +28,9 @@ const STATUS: Readonly<Record<ErrorCode, number>> = {
   PAYOUTS_LOCKED: 409,
   SCHEDULE_LOCKED: 409,
   DRAW_NOT_DELETABLE: 409,
+  CANCEL_WINDOW_PASSED: 409,
+  ALREADY_CANCELLED: 409,
+  TICKET_CANCELLED: 409,
   INVALID_STATE_TRANSITION: 409,
   RESULTS_NOT_ALLOWED_YET: 409,
   RESULTS_LOCKED_PAID: 409,
@@ -73,6 +76,14 @@ const CONSTRAINT_CODES: Readonly<Record<string, ErrorCode>> = {
   ticket_paid_after_results: 'RESULTS_NOT_ENTERED',
   ticket_paid_only_winners: 'NOT_A_WINNER',
   ticket_paid_immutable: 'ALREADY_PAID',
+  // Migration 0008: cancellation, commission and managers.
+  ticket_cancel_while_selling: 'CUTOFF_PASSED',
+  ticket_cancel_immutable: 'ALREADY_CANCELLED',
+  ticket_cancelled_not_paid: 'TICKET_CANCELLED',
+  ticket_cancelled_no_prize: 'TICKET_CANCELLED',
+  app_user_manager_is_manager: 'INVALID_REQUEST',
+  app_user_manager_only_sellers: 'INVALID_REQUEST',
+  app_user_commission_range: 'INVALID_REQUEST',
 };
 
 export interface PgError {

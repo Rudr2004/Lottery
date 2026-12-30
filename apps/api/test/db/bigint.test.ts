@@ -41,8 +41,8 @@ describe('bigint columns come back as BigInt', () => {
         SELECT table_name, column_name FROM information_schema.columns
         WHERE table_schema = 'public' AND data_type = 'bigint' AND table_name <> 'schema_migrations'
         ORDER BY table_name, column_name`.execute(trx);
-      // draw 11, draw_total_counter 2, limit_counter 2, ticket 2, ticket_line 10. A new money column must be added here.
-      expect(columns.rows.length).toBe(27);
+      // draw 11, draw_total_counter 2, limit_counter 2, ticket 3 (with commission), ticket_line 10. A new money column must be added here.
+      expect(columns.rows.length).toBe(28);
 
       for (const { table_name, column_name } of columns.rows) {
         const result = await sql<{ value: unknown }>`SELECT ${sql.ref(column_name)} AS value FROM ${sql.table(table_name)} WHERE ${sql.ref(column_name)} IS NOT NULL LIMIT 1`.execute(trx);
