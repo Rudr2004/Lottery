@@ -1076,6 +1076,9 @@ th, td { text-align: left; } /* global, as before Phase 8: the print layout reli
   background: rgb(255 255 255 / 4%); font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .top-type .money, .top-type > :last-child { color: var(--text); }
+.top-type-single { color: #fcd34d; border-color: rgb(252 211 77 / 35%); background: rgb(252 211 77 / 8%); }
+.top-type-pair { color: #93c5fd; border-color: rgb(147 197 253 / 35%); background: rgb(147 197 253 / 8%); }
+.top-type-triple { color: #c4b5fd; border-color: rgb(196 181 253 / 35%); background: rgb(196 181 253 / 8%); }
 #root .top-numbers tr.hit td { background: rgb(52 211 153 / 7%); }
 #root .top-numbers tr.hit td:first-child { box-shadow: inset 3px 0 0 var(--success); }
 

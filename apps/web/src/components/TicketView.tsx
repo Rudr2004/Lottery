@@ -10,7 +10,7 @@ export function PotentialText({ potential }: { potential: Potential }) {
   const { t } = useTranslation();
   switch (potential.betType) {
     case 'SINGLE':
-      return <>{t('ticket.potentialSingle', { first: formatMoney(potential.first), second: formatMoney(potential.second), third: formatMoney(potential.third) })}</>;
+      return <>{t('ticket.potentialSingle', { first: formatMoney(potential.first) })}</>;
     case 'PAIR':
       return <>{t('ticket.potentialPair', { firstSecond: formatMoney(potential.firstSecond), firstThird: formatMoney(potential.firstThird), secondThird: formatMoney(potential.secondThird) })}</>;
     case 'TRIPLE':

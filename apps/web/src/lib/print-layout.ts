@@ -30,7 +30,7 @@ export interface PrintLine {
   readonly prizesLabel: string;
   /**
    * Every amount this line can win, printed at the sale so the customer knows before the draw:
-   * quiniela if the number comes out 1st, 2nd or 3rd; palé for each pair of positions; tripleta all
+   * quiniela if the number comes out 1st; palé for each pair of positions; tripleta all
    * three (and two of three when the draw pays it).
    */
   readonly prizes: readonly (readonly [label: string, amount: string])[];
@@ -40,11 +40,7 @@ function linePrizes(t: TFunction, line: TicketLine): PrintLine['prizes'] {
   const p = line.potential;
   switch (p.betType) {
     case 'SINGLE':
-      return [
-        [t('payout.first'), formatMoney(p.first)],
-        [t('payout.second'), formatMoney(p.second)],
-        [t('payout.third'), formatMoney(p.third)],
-      ];
+      return [[t('payout.first'), formatMoney(p.first)]];
     case 'PAIR':
       return [
         [t('payout.firstSecond'), formatMoney(p.firstSecond)],

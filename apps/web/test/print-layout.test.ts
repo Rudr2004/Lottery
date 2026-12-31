@@ -52,11 +52,7 @@ describe('80 mm ticket layout data', () => {
     ]);
     expect(l.lines.map((x) => x.prizesLabel)).toEqual(['Posible premio', 'Posible premio', 'Posible premio']);
     expect(l.lines.map((x) => x.prizes)).toEqual([
-      [
-        ['1ra', 'RD$1,080'],
-        ['2da', 'RD$144'],
-        ['3ra', 'RD$72'],
-      ],
+      [['1ra', 'RD$1,080']],
       [
         ['1ra+2da', 'RD$5,000'],
         ['1ra+3ra', 'RD$5,000'],
